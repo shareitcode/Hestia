@@ -1,0 +1,361 @@
+# Event Entity
+
+## Overview
+The Event entity represents a cousinade (family reunion) gathering. It serves as the root aggregate for organizing multi-day weekend family events with 30+ attendees including parents, siblings, aunts, uncles, cousins, and their guests.
+
+## Attributes
+
+| Name | Type | Required | Default | Constraints | Description |
+|------|------|----------|---------|-------------|-------------|
+| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
+| name | String | Yes | - | 3-200 chars | Event name/title |
+| description | String | No | null | Max 2000 chars | Detailed event description |
+| startDate | Date | Yes | - | Future date | Event start date |
+| endDate | Date | Yes | - | >= startDate | Event end date |
+| location | String | Yes | - | 3-500 chars | Venue location |
+| imageUrl | String | No | null | Valid URL | Event banner/image |
+| rsvpDeadline | DateTime | Yes | - | < startDate | RSVP response deadline |
+| status | Enum | Yes | DRAFT | See States | Event lifecycle status |
+| organizerId | UUID | Yes | - | Valid User ID | Primary event organizer |
+| createdAt | DateTime | Yes | Current time | - | Creation timestamp |
+| updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
+| budget | Decimal | No | null | >= 0 | Total event budget |
+| maxAttendees | Integer | No | null | > 0 | Maximum capacity (if any) |
+| reminderSchedule | JSON | No | Default schedule | Valid schedule | Automatic reminder configuration |
+
+## States/Lifecycle
+
+```
+DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
+          ↓
+        CANCELLED
+```
+
+### State Definitions
+- **DRAFT**: Event created but not yet published to attendees
+- **PUBLISHED**: Invitations sent, RSVPs being collected
+- **ACTIVE**: Event is currently happening
+- **COMPLETED**: Event has finished
+- **CANCELLED**: Event was cancelled before completion
+- **ARCHIVED**: Historical event, read-only
+
+### State Transitions
+- DRAFT → PUBLISHED: When organizer sends invitations
+- PUBLISHED → ACTIVE: On event start date
+- ACTIVE → COMPLETED: On event end date
+- COMPLETED → ARCHIVED: After 30 days or manually
+- DRAFT/PUBLISHED → CANCELLED: Manual cancellation
+- CANCELLED → PUBLISHED: Can reactivate cancelled events in draft
+
+## Business Rules
+
+### BR-E-001: Date Validation
+- End date must be on or after start date
+- RSVP deadline must be before start date
+- Event duration should not exceed 14 days (warning only)
+
+### BR-E-002: Multi-Day Weekend Events
+- Events typically span 2-4 days (Friday-Sunday)
+- System should support day-by-day and meal-by-meal tracking
+
+### BR-E-003: RSVP Deadline Management
+- RSVP deadline must be at least 1 day before event start
+- Recommended: 7-14 days before event
+- Automatic status updates occur at deadline
+
+### BR-E-004: Organizer Requirements
+- Event must have at least one organizer
+- Organizer must be a registered user
+- Organizers can delegate permissions to co-organizers
+
+### BR-E-005: Capacity Management
+- If maxAttendees is set, cannot accept RSVPs beyond capacity
+- System should show available spots
+- "No Response" buffer not counted against capacity
+
+### BR-E-006: Reminder Schedule Configuration
+- Reminders sent at: 2 weeks before, 1 week before, 3 days before deadline
+- Organizer can customize reminder timing
+- Minimum 1 day between reminders
+
+## Relationships
+
+### One-to-Many
+- **Event → Invitations**: One event has many invitations
+- **Event → RSVPs**: One event has many RSVP responses
+- **Event → Accommodations**: One event has many accommodation options
+- **Event → Meals**: One event has many scheduled meals
+- **Event → Expenses**: One event has many expense records
+
+### Many-to-One
+- **Event → User** (organizer): Many events belong to one organizer
+
+### Many-to-Many
+- **Event → Users** (co-organizers): Events can have multiple co-organizers
+- **Event → Users** (attendees): Through RSVP relationship
+
+## Calculated Fields
+
+### attendeeCount
+- **Confirmed**: Count of RSVPs with status ACCEPTED or LATE_RESPONSE
+- **WithBuffer**: Confirmed + NO_RESPONSE count
+- Calculation: `SELECT COUNT(*) FROM rsvps WHERE eventId = ? AND status IN ('ACCEPTED', 'LATE_RESPONSE')`
+
+### responseRate
+- Percentage of invitations that received responses
+- Calculation: `(Responded / Total Invitations) * 100`
+- Formula: `((ACCEPTED + DECLINED + LATE_RESPONSE) / Total) * 100`
+
+### pendingCount
+- Number of invitations without response before deadline
+- Status: PENDING
+- Becomes 0 after deadline (converted to NO_RESPONSE)
+
+### noResponseCount
+- Number of non-responsive guests after deadline
+- Status: NO_RESPONSE
+- These might still attend (buffer count)
+
+### daysUntilDeadline
+- Calculation: `rsvpDeadline - currentDate`
+- Negative if past deadline
+
+### daysUntilEvent
+- Calculation: `startDate - currentDate`
+
+### totalBudgetSpent
+- Sum of all expenses
+- Calculation: `SUM(expenses.amount) WHERE eventId = ?`
+
+### budgetRemaining
+- Calculation: `budget - totalBudgetSpent`
+- Null if budget not set
+
+## Validation Rules
+
+### VR-E-001: Name Validation
+- Required field
+- Length: 3-200 characters
+- Cannot contain only whitespace
+- No special characters except: -.,!&'
+
+### VR-E-002: Date Validation
+- startDate and endDate required
+- Both must be valid dates
+- endDate >= startDate
+- startDate should be in the future for new events
+
+### VR-E-003: Location Validation
+- Required field
+- Length: 3-500 characters
+- Should contain actual location information
+
+### VR-E-004: RSVP Deadline Validation
+- Required field
+- Must be before startDate
+- Should be at least 24 hours before start
+- Recommended: 7-30 days before start
+
+### VR-E-005: Image URL Validation
+- If provided, must be valid HTTP(S) URL
+- Should point to image format (jpg, png, gif, webp)
+- Recommended size: Max 5MB, 1200x630px
+
+### VR-E-006: Status Transition Validation
+- Cannot transition to ACTIVE before startDate
+- Cannot transition to COMPLETED before endDate
+- Cannot modify ARCHIVED events
+
+## Domain Events
+
+### EventCreated
+```json
+{
+  "eventType": "EventCreated",
+  "aggregateId": "uuid",
+  "timestamp": "2024-02-20T10:00:00Z",
+  "data": {
+    "eventId": "uuid",
+    "name": "Summer Cousinade 2024",
+    "startDate": "2024-07-12",
+    "endDate": "2024-07-14",
+    "organizerId": "uuid"
+  }
+}
+```
+
+### EventPublished
+```json
+{
+  "eventType": "EventPublished",
+  "aggregateId": "uuid",
+  "timestamp": "2024-02-20T10:30:00Z",
+  "data": {
+    "eventId": "uuid",
+    "invitationCount": 35,
+    "rsvpDeadline": "2024-06-28T23:59:59Z"
+  }
+}
+```
+
+### RsvpDeadlinePassed
+```json
+{
+  "eventType": "RsvpDeadlinePassed",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-29T00:00:00Z",
+  "data": {
+    "eventId": "uuid",
+    "confirmedCount": 28,
+    "declinedCount": 4,
+    "noResponseCount": 3,
+    "responseRate": 91.4
+  }
+}
+```
+
+### EventStarted
+```json
+{
+  "eventType": "EventStarted",
+  "aggregateId": "uuid",
+  "timestamp": "2024-07-12T00:00:00Z",
+  "data": {
+    "eventId": "uuid",
+    "finalAttendeeCount": 30
+  }
+}
+```
+
+### EventCompleted
+```json
+{
+  "eventType": "EventCompleted",
+  "aggregateId": "uuid",
+  "timestamp": "2024-07-14T23:59:59Z",
+  "data": {
+    "eventId": "uuid",
+    "actualAttendees": 30,
+    "totalExpenses": 1250.50
+  }
+}
+```
+
+### EventCancelled
+```json
+{
+  "eventType": "EventCancelled",
+  "aggregateId": "uuid",
+  "timestamp": "2024-05-15T14:30:00Z",
+  "data": {
+    "eventId": "uuid",
+    "reason": "Venue unavailable",
+    "notificationsSent": 35
+  }
+}
+```
+
+## JSON Examples
+
+### Complete Event (Published)
+```json
+{
+  "id": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
+  "name": "Summer Cousinade 2024",
+  "description": "Our annual summer family reunion at the lake house. Three days of fun, food, and family bonding!",
+  "startDate": "2024-07-12",
+  "endDate": "2024-07-14",
+  "location": "Lac de Sainte-Croix, 04500 Moustiers-Sainte-Marie, France",
+  "imageUrl": "https://example.com/events/summer2024-banner.jpg",
+  "rsvpDeadline": "2024-06-28T23:59:59Z",
+  "status": "PUBLISHED",
+  "organizerId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "createdAt": "2024-02-15T10:30:00Z",
+  "updatedAt": "2024-02-20T14:45:00Z",
+  "budget": 2000.00,
+  "maxAttendees": 50,
+  "reminderSchedule": {
+    "enabled": true,
+    "reminders": [
+      { "daysBeforeDeadline": 14, "time": "09:00" },
+      { "daysBeforeDeadline": 7, "time": "09:00" },
+      { "daysBeforeDeadline": 3, "time": "09:00" }
+    ]
+  }
+}
+```
+
+### Minimal Event (Draft)
+```json
+{
+  "id": "f5c4d3e2-6b7a-5f9e-0d8c-2b3c4d5e6f7g",
+  "name": "Winter Cousinade 2024",
+  "startDate": "2024-12-20",
+  "endDate": "2024-12-22",
+  "location": "Mountain Chalet, Alps",
+  "rsvpDeadline": "2024-12-06T23:59:59Z",
+  "status": "DRAFT",
+  "organizerId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "createdAt": "2024-09-01T15:20:00Z",
+  "updatedAt": "2024-09-01T15:20:00Z"
+}
+```
+
+## Implementation Notes
+
+### Database Schema
+```sql
+CREATE TABLE events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(200) NOT NULL,
+  description TEXT,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  location VARCHAR(500) NOT NULL,
+  image_url VARCHAR(1000),
+  rsvp_deadline TIMESTAMP NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+  organizer_id UUID NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  budget DECIMAL(10,2),
+  max_attendees INTEGER,
+  reminder_schedule JSONB,
+  CONSTRAINT valid_dates CHECK (end_date >= start_date),
+  CONSTRAINT valid_deadline CHECK (rsvp_deadline < start_date),
+  CONSTRAINT valid_budget CHECK (budget IS NULL OR budget >= 0),
+  CONSTRAINT valid_capacity CHECK (max_attendees IS NULL OR max_attendees > 0),
+  CONSTRAINT valid_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'ARCHIVED'))
+);
+
+CREATE INDEX idx_events_organizer ON events(organizer_id);
+CREATE INDEX idx_events_status ON events(status);
+CREATE INDEX idx_events_dates ON events(start_date, end_date);
+CREATE INDEX idx_events_deadline ON events(rsvp_deadline);
+```
+
+### Aggregate Root Considerations
+- Event is the aggregate root for all event-related entities
+- All modifications to Invitations, RSVPs, Accommodations, Meals, and Expenses should go through Event
+- Use domain events to maintain consistency
+- Implement optimistic locking for concurrent updates
+
+### Caching Strategy
+- Cache event list for organizer dashboard (TTL: 5 minutes)
+- Cache event details (TTL: 15 minutes)
+- Invalidate cache on updates
+- Real-time updates for attendee counts via WebSocket
+
+### Performance Considerations
+- Use database views for calculated fields (attendeeCount, responseRate)
+- Denormalize frequently accessed counts
+- Implement pagination for event lists
+- Use background jobs for reminder processing
+
+## Related Entities
+- [User](./user.md) - Event organizers and attendees
+- [Invitation](./invitation.md) - Sent to potential attendees
+- [RSVP](./rsvp.md) - Attendance responses
+- [Accommodation](./accommodation.md) - Lodging arrangements
+- [Meal](./meal.md) - Food planning and scheduling
+- [Expense](./expense.md) - Cost tracking and sharing

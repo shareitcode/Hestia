@@ -1,0 +1,628 @@
+# Meal Entity
+
+## Overview
+The Meal entity represents a scheduled dining event during a cousinade, such as Friday Dinner, Saturday Breakfast, or Sunday Brunch. It manages meal planning, catering menus, guest voting, food contributions, dietary accommodations, and quantity calculations for accurate provisioning.
+
+## Attributes
+
+| Name | Type | Required | Default | Constraints | Description |
+|------|------|----------|---------|-------------|-------------|
+| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
+| eventId | UUID | Yes | - | Valid Event ID | Associated event |
+| name | String | Yes | - | 3-100 chars | Meal name/title |
+| mealType | Enum | Yes | - | See options | Category of meal |
+| scheduledDate | Date | Yes | - | Within event dates | Date of meal |
+| scheduledTime | Time | Yes | - | Valid time | Meal start time |
+| location | String | No | null | Max 200 chars | Where meal takes place |
+| description | String | No | null | Max 1000 chars | Meal details/theme |
+| isOptional | Boolean | Yes | false | - | Attendance optional |
+| cateringBudget | Decimal | No | null | >= 0 | Budget allocated |
+| estimatedAttendees | Integer | No | null | >= 0 | Expected guest count |
+| actualAttendees | Integer | No | null | >= 0 | Final count (post-event) |
+| status | Enum | Yes | PLANNING | See States | Meal planning status |
+| menuPublished | Boolean | Yes | false | - | Menu visible to guests |
+| votingEnabled | Boolean | Yes | true | - | Guests can vote |
+| votingDeadline | DateTime | No | null | < scheduledDateTime | Voting cutoff |
+| contributionsEnabled | Boolean | Yes | true | - | Guests can bring items |
+| portionStandards | JSON | No | Default | Valid schema | Serving sizes config |
+| dietaryAccommodations | JSON | No | {} | Valid schema | Special diet tracking |
+| notes | String | No | null | Max 2000 chars | Organizer notes |
+| createdAt | DateTime | Yes | Current time | - | Creation timestamp |
+| updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
+
+### Meal Type Options
+- BREAKFAST: Morning meal (7-10 AM)
+- BRUNCH: Late morning/early afternoon (10 AM-2 PM)
+- LUNCH: Midday meal (12-2 PM)
+- AFTERNOON_SNACK: Light snack (3-5 PM)
+- DINNER: Evening meal (6-10 PM)
+- LATE_NIGHT_SNACK: After dinner (10 PM+)
+
+### Portion Standards (Default JSON)
+```json
+{
+  "adults": {
+    "protein": { "grams": 200, "unit": "g" },
+    "carbs": { "grams": 150, "unit": "g" },
+    "vegetables": { "grams": 150, "unit": "g" },
+    "fruits": { "grams": 100, "unit": "g" },
+    "drinks_non_alcoholic": { "count": 2 },
+    "drinks_alcoholic": { "count": 2 }
+  },
+  "children": {
+    "protein": { "grams": 100, "unit": "g" },
+    "carbs": { "grams": 100, "unit": "g" },
+    "vegetables": { "grams": 75, "unit": "g" },
+    "fruits": { "grams": 75, "unit": "g" },
+    "drinks_non_alcoholic": { "count": 2 },
+    "drinks_alcoholic": { "count": 0 }
+  }
+}
+```
+
+## States/Lifecycle
+
+```
+PLANNING → MENU_READY → VOTING_OPEN → VOTING_CLOSED → FINALIZED → COMPLETED
+     ↓
+CANCELLED
+```
+
+### State Definitions
+- **PLANNING**: Initial state, organizer planning meal
+- **MENU_READY**: Catering menu items added
+- **VOTING_OPEN**: Guests can vote on menu items
+- **VOTING_CLOSED**: Voting deadline passed, tallying results
+- **FINALIZED**: Final quantities ordered, menu locked
+- **COMPLETED**: Meal has been served
+- **CANCELLED**: Meal cancelled
+
+### State Transitions
+- PLANNING → MENU_READY: When organizer adds menu items
+- MENU_READY → VOTING_OPEN: When votingEnabled = true and menuPublished = true
+- VOTING_OPEN → VOTING_CLOSED: At votingDeadline or manual close
+- VOTING_CLOSED → FINALIZED: Organizer confirms final order
+- FINALIZED → COMPLETED: After meal is served
+- Any → CANCELLED: Organizer cancels meal
+
+## Business Rules
+
+### BR-M-001: Meal Scheduling
+- scheduledDate must be within event date range
+- Multiple meals can occur on same day
+- scheduledTime must be reasonable for mealType:
+  - BREAKFAST: 6-11 AM
+  - LUNCH: 11 AM-3 PM
+  - DINNER: 5-11 PM
+
+### BR-M-002: Attendance Tracking
+- estimatedAttendees calculated from RSVP meal preferences
+- Two scenarios: confirmed only vs. with buffer
+- Guests specify meal-by-meal attendance in RSVP
+- actualAttendees recorded post-event for historical tracking
+
+### BR-M-003: Menu Management
+- Meal can have multiple menu items (from caterer)
+- Menu items organized by category (Starters, Mains, Sides, Desserts, Drinks)
+- Each item has: name, description, price, allergen info
+- Items can be marked vegetarian, vegan, gluten-free, etc.
+
+### BR-M-004: Voting System
+- Guests vote on menu items they like
+- Can vote for multiple items per category
+- Can select "None of these" with suggestion field
+- Voting results influence quantity orders
+- Popular items (>60% votes) ordered in larger quantities
+
+### BR-M-005: Guest Contributions
+- Guests can declare what they're bringing from home
+- Contributions tracked by category and quantity
+- System subtracts contributions from catering needs
+- Avoid over-supply by coordinating similar items
+
+### BR-M-006: Quantity Calculation
+- Automatic calculation based on:
+  - Confirmed attendees (ACCEPTED + LATE_RESPONSE RSVPs)
+  - Buffer attendees (NO_RESPONSE RSVPs)
+  - Adult vs. children ratio (different portions)
+  - Meal type (breakfast < lunch < dinner quantities)
+  - Portion standards (configurable)
+- Output: min-max range (confirmed - with buffer)
+
+### BR-M-007: Dietary Accommodations
+- Track dietary restrictions from all RSVPs
+- Count vegetarian, vegan, gluten-free, etc. per meal
+- Alert organizer if dietary needs not covered by menu
+- Ensure each dietary group has sufficient options
+
+### BR-M-008: Cost Tracking
+- cateringBudget is allocated amount
+- Total catering cost calculated from selected items × quantities
+- Guest contributions can offset costs (optional tracking)
+- Show both confirmed cost and with-buffer cost
+
+## Relationships
+
+### Many-to-One
+- **Meal → Event**: Many meals belong to one event
+
+### One-to-Many
+- **Meal → Menu Items**: One meal has many menu items
+- **Meal → Votes**: One meal has many guest votes
+- **Meal → Contributions**: One meal has many guest contributions
+- **Meal → Attendances**: One meal has many attendance records (from RSVPs)
+
+### Many-to-Many
+- **Meal ↔ Users** (attendees): Through RSVP meal preferences
+- **Meal ↔ Menu Items** (votes): Through voting system
+
+## Calculated Fields
+
+### confirmedAttendees
+- Count of attendees with ACCEPTED or LATE_RESPONSE status
+- Filtered by RSVP mealPreferences for this meal
+- Calculation: `COUNT(users) WHERE rsvp.status IN ('ACCEPTED', 'LATE_RESPONSE') AND mealPreferences[mealId] = true`
+
+### bufferAttendees
+- Count including NO_RESPONSE RSVPs
+- Calculation: `COUNT(users) WHERE rsvp.status IN ('ACCEPTED', 'LATE_RESPONSE', 'NO_RESPONSE') AND (mealPreferences[mealId] = true OR status = 'NO_RESPONSE')`
+
+### attendeeBreakdown
+- Adults vs. children count
+- Calculation: `SUM(rsvp.adultsCount), SUM(rsvp.childrenCount) WHERE attending this meal`
+
+### totalCateringCost
+- Sum of all menu items × quantities
+- Calculation: `SUM(menuItem.price × menuItem.orderedQuantity)`
+
+### costPerPerson
+- Average cost per attendee
+- Calculation: `totalCateringCost / confirmedAttendees`
+- Also show with buffer: `totalCateringCost / bufferAttendees`
+
+### dietaryBreakdown
+- Count of each dietary restriction
+- Example: `{ "vegetarian": 8, "vegan": 3, "gluten-free": 5, "lactose-intolerant": 2 }`
+
+### votingParticipation
+- Percentage of invited guests who voted
+- Calculation: `(votedCount / invitedCount) * 100`
+
+### contributionsCoverage
+- Percentage of needs covered by guest contributions
+- By category (e.g., desserts 80% covered, drinks 40%)
+
+### quantityRecommendation
+- Auto-calculated quantities needed
+- Format: `{ "category": "Mains", "needed": "25-30 servings", "have": "0", "order": "25-30" }`
+
+## Validation Rules
+
+### VR-M-001: Name Validation
+- Required field
+- Length: 3-100 characters
+- Should be descriptive (e.g., "Friday Welcome Dinner", "Saturday Breakfast")
+
+### VR-M-002: Date/Time Validation
+- scheduledDate must be within event.startDate and event.endDate
+- scheduledTime should align with mealType expectations
+- If votingDeadline set, must be < scheduledDateTime
+
+### VR-M-003: Budget Validation
+- If set, must be >= 0
+- Warning if totalCateringCost > cateringBudget
+- Recommended buffer: 10-15% over estimated cost
+
+### VR-M-004: Attendee Count Validation
+- estimatedAttendees should be <= event.maxAttendees
+- actualAttendees recorded post-event, can differ from estimate
+- Used for future event planning
+
+### VR-M-005: Portion Standards Validation
+- Must be valid JSON matching schema
+- Positive values for all quantities
+- Children portions typically 50-70% of adult portions
+
+### VR-M-006: Location Validation
+- Optional but recommended
+- Max 200 characters
+- Can be house name, restaurant, outdoor venue
+
+## Domain Events
+
+### MealCreated
+```json
+{
+  "eventType": "MealCreated",
+  "aggregateId": "uuid",
+  "timestamp": "2024-02-20T10:00:00Z",
+  "data": {
+    "mealId": "uuid",
+    "eventId": "uuid",
+    "name": "Saturday Dinner",
+    "mealType": "DINNER",
+    "scheduledDate": "2024-07-13",
+    "scheduledTime": "19:00"
+  }
+}
+```
+
+### MenuPublished
+```json
+{
+  "eventType": "MenuPublished",
+  "aggregateId": "uuid",
+  "timestamp": "2024-03-01T11:00:00Z",
+  "data": {
+    "mealId": "uuid",
+    "menuItemCount": 15,
+    "categories": ["Starters", "Mains", "Sides", "Desserts", "Drinks"],
+    "votingEnabled": true,
+    "votingDeadline": "2024-06-20T23:59:59Z"
+  }
+}
+```
+
+### VotingCompleted
+```json
+{
+  "eventType": "VotingCompleted",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-21T00:00:00Z",
+  "data": {
+    "mealId": "uuid",
+    "totalVotes": 28,
+    "participation": 80.0,
+    "topItems": [
+      { "itemId": "uuid", "name": "Grilled Salmon", "votes": 22 },
+      { "itemId": "uuid", "name": "Vegetarian Lasagna", "votes": 18 }
+    ]
+  }
+}
+```
+
+### ContributionAdded
+```json
+{
+  "eventType": "ContributionAdded",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-15T14:00:00Z",
+  "data": {
+    "contributionId": "uuid",
+    "mealId": "uuid",
+    "userId": "uuid",
+    "category": "Desserts",
+    "item": "Apple Pie",
+    "quantity": 2,
+    "servings": 16
+  }
+}
+```
+
+### MealFinalized
+```json
+{
+  "eventType": "MealFinalized",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-25T10:00:00Z",
+  "data": {
+    "mealId": "uuid",
+    "confirmedAttendees": 28,
+    "bufferAttendees": 31,
+    "totalCost": 450.00,
+    "costPerPerson": 16.07,
+    "orderPlaced": true,
+    "shoppingListGenerated": true
+  }
+}
+```
+
+### MealCompleted
+```json
+{
+  "eventType": "MealCompleted",
+  "aggregateId": "uuid",
+  "timestamp": "2024-07-13T21:00:00Z",
+  "data": {
+    "mealId": "uuid",
+    "actualAttendees": 30,
+    "variance": 2,
+    "leftoverNotes": "Some salad and bread remaining",
+    "feedback": "Everyone loved the salmon!"
+  }
+}
+```
+
+## JSON Examples
+
+### Planning Stage Meal
+```json
+{
+  "id": "meal-12345678-1234-5678-1234-567812345678",
+  "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
+  "name": "Friday Welcome Dinner",
+  "mealType": "DINNER",
+  "scheduledDate": "2024-07-12",
+  "scheduledTime": "19:00:00",
+  "location": "Father's House - Patio",
+  "description": "Casual welcome dinner to kick off the weekend. Grilled meats and salads.",
+  "isOptional": false,
+  "cateringBudget": 500.00,
+  "estimatedAttendees": null,
+  "actualAttendees": null,
+  "status": "PLANNING",
+  "menuPublished": false,
+  "votingEnabled": true,
+  "votingDeadline": null,
+  "contributionsEnabled": true,
+  "portionStandards": {
+    "adults": {
+      "protein": { "grams": 250, "unit": "g" },
+      "carbs": { "grams": 150, "unit": "g" },
+      "vegetables": { "grams": 200, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 2 },
+      "drinks_alcoholic": { "count": 2 }
+    },
+    "children": {
+      "protein": { "grams": 125, "unit": "g" },
+      "carbs": { "grams": 100, "unit": "g" },
+      "vegetables": { "grams": 100, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 3 },
+      "drinks_alcoholic": { "count": 0 }
+    }
+  },
+  "dietaryAccommodations": {},
+  "notes": "Check with caterer about vegetarian options",
+  "createdAt": "2024-02-20T10:00:00Z",
+  "updatedAt": "2024-02-20T10:00:00Z"
+}
+```
+
+### Voting Open Meal
+```json
+{
+  "id": "meal-23456789-2345-6789-2345-678923456789",
+  "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
+  "name": "Saturday Grand Dinner",
+  "mealType": "DINNER",
+  "scheduledDate": "2024-07-13",
+  "scheduledTime": "19:30:00",
+  "location": "Uncle's House - Dining Hall",
+  "description": "Main event dinner with full catered menu. Formal attire optional.",
+  "isOptional": false,
+  "cateringBudget": 800.00,
+  "estimatedAttendees": 30,
+  "actualAttendees": null,
+  "status": "VOTING_OPEN",
+  "menuPublished": true,
+  "votingEnabled": true,
+  "votingDeadline": "2024-06-20T23:59:59Z",
+  "contributionsEnabled": true,
+  "portionStandards": {
+    "adults": {
+      "protein": { "grams": 250, "unit": "g" },
+      "carbs": { "grams": 150, "unit": "g" },
+      "vegetables": { "grams": 150, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 2 },
+      "drinks_alcoholic": { "count": 3 }
+    },
+    "children": {
+      "protein": { "grams": 125, "unit": "g" },
+      "carbs": { "grams": 100, "unit": "g" },
+      "vegetables": { "grams": 100, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 3 },
+      "drinks_alcoholic": { "count": 0 }
+    }
+  },
+  "dietaryAccommodations": {
+    "vegetarian": 8,
+    "vegan": 3,
+    "gluten_free": 5,
+    "lactose_intolerant": 2,
+    "nut_allergy": 1
+  },
+  "notes": "Wine pairings available. Vegetarian main course essential.",
+  "createdAt": "2024-02-20T10:05:00Z",
+  "updatedAt": "2024-03-01T11:00:00Z"
+}
+```
+
+### Finalized Meal
+```json
+{
+  "id": "meal-34567890-3456-7890-3456-789034567890",
+  "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
+  "name": "Sunday Brunch",
+  "mealType": "BRUNCH",
+  "scheduledDate": "2024-07-14",
+  "scheduledTime": "11:00:00",
+  "location": "Father's House - Garden",
+  "description": "Farewell brunch before everyone departs. Casual and relaxed.",
+  "isOptional": true,
+  "cateringBudget": 400.00,
+  "estimatedAttendees": 25,
+  "actualAttendees": null,
+  "status": "FINALIZED",
+  "menuPublished": true,
+  "votingEnabled": false,
+  "votingDeadline": "2024-06-25T23:59:59Z",
+  "contributionsEnabled": true,
+  "portionStandards": {
+    "adults": {
+      "protein": { "grams": 150, "unit": "g" },
+      "carbs": { "grams": 200, "unit": "g" },
+      "vegetables": { "grams": 100, "unit": "g" },
+      "fruits": { "grams": 150, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 3 },
+      "drinks_alcoholic": { "count": 1 }
+    },
+    "children": {
+      "protein": { "grams": 75, "unit": "g" },
+      "carbs": { "grams": 150, "unit": "g" },
+      "vegetables": { "grams": 50, "unit": "g" },
+      "fruits": { "grams": 100, "unit": "g" },
+      "drinks_non_alcoholic": { "count": 3 },
+      "drinks_alcoholic": { "count": 0 }
+    }
+  },
+  "dietaryAccommodations": {
+    "vegetarian": 6,
+    "vegan": 2,
+    "gluten_free": 4
+  },
+  "notes": "Order placed with caterer. Delivery at 10 AM. Setup in garden.",
+  "createdAt": "2024-02-20T10:10:00Z",
+  "updatedAt": "2024-06-25T10:00:00Z"
+}
+```
+
+## Implementation Notes
+
+### Database Schema
+```sql
+CREATE TABLE meals (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  meal_type VARCHAR(30) NOT NULL,
+  scheduled_date DATE NOT NULL,
+  scheduled_time TIME NOT NULL,
+  location VARCHAR(200),
+  description TEXT,
+  is_optional BOOLEAN NOT NULL DEFAULT FALSE,
+  catering_budget DECIMAL(10,2),
+  estimated_attendees INTEGER,
+  actual_attendees INTEGER,
+  status VARCHAR(20) NOT NULL DEFAULT 'PLANNING',
+  menu_published BOOLEAN NOT NULL DEFAULT FALSE,
+  voting_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  voting_deadline TIMESTAMP,
+  contributions_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  portion_standards JSONB NOT NULL,
+  dietary_accommodations JSONB NOT NULL DEFAULT '{}',
+  notes TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT valid_meal_type CHECK (meal_type IN (
+    'BREAKFAST', 'BRUNCH', 'LUNCH', 'AFTERNOON_SNACK', 'DINNER', 'LATE_NIGHT_SNACK'
+  )),
+  CONSTRAINT valid_status CHECK (status IN (
+    'PLANNING', 'MENU_READY', 'VOTING_OPEN', 'VOTING_CLOSED', 'FINALIZED', 'COMPLETED', 'CANCELLED'
+  )),
+  CONSTRAINT valid_budget CHECK (catering_budget IS NULL OR catering_budget >= 0),
+  CONSTRAINT valid_attendees CHECK (
+    estimated_attendees IS NULL OR estimated_attendees >= 0
+  )
+);
+
+-- Menu items (catering options)
+CREATE TABLE meal_menu_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  meal_id UUID NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+  category VARCHAR(50) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  description TEXT,
+  price_per_unit DECIMAL(10,2) NOT NULL,
+  unit_type VARCHAR(50) NOT NULL DEFAULT 'serving',
+  allergens TEXT[],
+  dietary_tags TEXT[],
+  image_url VARCHAR(1000),
+  vote_count INTEGER NOT NULL DEFAULT 0,
+  ordered_quantity INTEGER DEFAULT 0,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Guest votes on menu items
+CREATE TABLE meal_votes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  meal_id UUID NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+  menu_item_id UUID NOT NULL REFERENCES meal_menu_items(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id),
+  voted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (menu_item_id, user_id)
+);
+
+-- Guest contributions (bringing food)
+CREATE TABLE meal_contributions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  meal_id UUID NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id),
+  category VARCHAR(50) NOT NULL,
+  item_name VARCHAR(200) NOT NULL,
+  quantity INTEGER NOT NULL,
+  servings INTEGER,
+  unit VARCHAR(50),
+  status VARCHAR(20) NOT NULL DEFAULT 'TENTATIVE',
+  notes TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT valid_quantity CHECK (quantity > 0),
+  CONSTRAINT valid_status CHECK (status IN ('TENTATIVE', 'CONFIRMED', 'CANCELLED'))
+);
+
+CREATE INDEX idx_meals_event ON meals(event_id);
+CREATE INDEX idx_meals_schedule ON meals(scheduled_date, scheduled_time);
+CREATE INDEX idx_menu_items_meal ON meal_menu_items(meal_id);
+CREATE INDEX idx_votes_meal ON meal_votes(meal_id);
+CREATE INDEX idx_votes_user ON meal_votes(user_id);
+CREATE INDEX idx_contributions_meal ON meal_contributions(meal_id);
+CREATE INDEX idx_contributions_user ON meal_contributions(user_id);
+```
+
+### Attendance Calculation
+```sql
+-- Confirmed attendees for a meal
+SELECT 
+  m.id,
+  m.name,
+  COUNT(DISTINCT r.user_id) + SUM(r.guest_count) as confirmed_attendees,
+  SUM(CASE WHEN r.adults_count > 0 THEN r.adults_count ELSE 1 END) as adults,
+  SUM(r.children_count) as children
+FROM meals m
+JOIN rsvps r ON r.event_id = m.event_id
+WHERE m.id = ?
+  AND r.status IN ('ACCEPTED', 'LATE_RESPONSE')
+  AND r.meal_preferences->m.id::text = 'true'
+GROUP BY m.id;
+```
+
+### Quantity Calculator
+```javascript
+function calculateMealQuantities(meal, attendees) {
+  const { adults, children } = attendees;
+  const standards = meal.portionStandards;
+  
+  return {
+    protein: {
+      min: (adults * standards.adults.protein.grams + 
+            children * standards.children.protein.grams) / 1000,
+      max: (adultsWithBuffer * standards.adults.protein.grams + 
+            childrenWithBuffer * standards.children.protein.grams) / 1000,
+      unit: 'kg'
+    },
+    // ... similar for other categories
+  };
+}
+```
+
+### Shopping List Generator
+- Group menu items by category
+- Calculate quantities based on confirmed + buffer
+- Subtract guest contributions
+- Format: "Salmon fillet: 5-6 kg (need 6kg, have 0kg, order 5-6kg)"
+- Include cost range: "€450-530"
+- Export as PDF or send to caterer API
+
+### Performance Considerations
+- Denormalize vote counts on menu items
+- Cache meal lists per event (TTL: 10 minutes)
+- Use database views for attendance calculations
+- Background job to update dietary accommodations daily
+- Index meal schedules for timeline queries
+
+## Related Entities
+- [Event](./event.md) - Event these meals belong to
+- [RSVP](./rsvp.md) - Attendance tracking per meal
+- [User](./user.md) - Guests voting and contributing
+- [Expense](./expense.md) - Catering costs
