@@ -90,7 +90,10 @@
 - **ExpenseAdded** - An expense was recorded
 - **ExpenseUpdated** - Expense details were modified
 - **ReceiptAttached** - Receipt/proof was uploaded
-- **CostSplitCalculated** - Per-person costs were calculated
+- **AlcoholExpenseSeparated** - Alcohol costs isolated from food costs in an expense
+- **DrinkingPreferenceDeclared** - Attendee declared whether they drink alcohol
+- **CostSplitCalculated** - Per-person costs were calculated (food + alcohol split separately)
+- **AlcoholCostAllocated** - Alcohol cost distributed among drinkers only
 - **PaymentReceived** - Someone paid their share
 - **PaymentReminded** - Payment reminder was sent
 - **BudgetExceeded** - Total expenses exceeded budget
@@ -169,8 +172,10 @@
 
 ### Cost Management Commands
 - AddExpense
+- SeparateAlcoholExpense
 - UpdateExpense
 - AttachReceipt
+- DeclareDrinkingPreference
 - CalculateCostSplit
 - RecordPayment
 - SendPaymentReminder
@@ -368,6 +373,11 @@
     - **When**: ExpenseAdded (and total exceeds budget threshold)
     - **Then**: NotifyOrganizerOfBudgetStatus
 
+15. **Alcohol Cost Isolation Policy**
+    - **When**: AlcoholExpenseSeparated OR CostSplitCalculated
+    - **Then**: AllocateAlcoholCostToDrinkersOnly (exclude non-drinkers entirely)
+    - **Note**: Host family member bears alcohol costs for their drinking guests
+
 ---
 
 ## 5. Read Models / Views (Green Stickies) 🟩
@@ -549,10 +559,18 @@
   - Example: arrive Friday dinner, leave Saturday lunch → pays for 3 meals only
   - Fairness principle: you pay exactly for what you consume
 - **Adult/child split**: children pay a reduced share (ratio TBD — see HS-4)
+- **Alcohol costs**: tracked separately — only members who drink alcohol pay for alcohol
+  - Non-drinkers are never charged for alcohol
+  - Alcohol cost split equally among drinkers who attended that meal
 - **Guest costs**: host family member pays for all their guests — guests never pay directly
   - A family member's bill = their own meals + all their guests' meals (at respective adult/child rates)
-- **Formula**: `bill = Σ (meals_attended × meal_rate_per_person_type)` for self + all guests
-**Impact**: Expense aggregate must track meal attendance per person and apply adult/child rates
+  - If the family member drinks, their alcohol share is included in their bill
+  - Guests who drink: their alcohol share is billed to the host family member
+- **Formula**:
+  - Food bill: `Σ (meals_attended × meal_food_rate_per_person_type)` for self + guests
+  - Alcohol bill: `Σ (alcohol_cost / drinkers_at_that_meal)` for each meal attended where person is a drinker
+  - Total bill: food bill + alcohol bill
+**Impact**: Expense aggregate must separate alcohol from food costs, and track "is drinker" per attendee
 
 #### 🔴 HS-10: Contribution Coordination Race Condition
 **Issue**: Multiple people might declare same contribution simultaneously  
