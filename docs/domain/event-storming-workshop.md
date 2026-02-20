@@ -91,9 +91,10 @@
 - **ExpenseUpdated** - Expense details were modified
 - **ReceiptAttached** - Receipt/proof was uploaded
 - **AlcoholExpenseSeparated** - Alcohol costs isolated from food costs in an expense
-- **DrinkingPreferenceDeclared** - Attendee declared whether they drink alcohol
-- **CostSplitCalculated** - Per-person costs were calculated (food + alcohol split separately)
-- **AlcoholCostAllocated** - Alcohol cost distributed among drinkers only
+- **DrinkingPreferenceDeclared** - Adult attendee declared whether they drink alcohol
+- **AgeTierConfigured** - Organizer set free-age threshold, child-age threshold, and child cost percentage
+- **CostSplitCalculated** - Per-person costs were calculated (food + alcohol split separately, age tiers applied)
+- **AlcoholCostAllocated** - Alcohol cost distributed among adult drinkers only
 - **PaymentReceived** - Someone paid their share
 - **PaymentReminded** - Payment reminder was sent
 - **BudgetExceeded** - Total expenses exceeded budget
@@ -507,14 +508,20 @@
 - How to handle last-minute accommodation needs?
 **Impact**: Real-world problem that app must help solve
 
-#### 🔴 HS-4: Food Quantity Standards
+#### ✅ HS-4: Food Quantity Standards (RESOLVED)
 **Issue**: Portion sizes vary by culture/family  
-**Questions**:
-- French vs. American portion standards?
-- Adult vs. child portions - what ratios?
-- Configurable per event or system-wide defaults?
-- Who provides these standards (domain expert needed)?
-**Impact**: Core value proposition - must be accurate
+**Resolution**:
+- **Age-based tiers** (configurable per event by organizer):
+  - **Free tier**: children under a certain age pay nothing and count as 0 portions (e.g. babies/toddlers)
+  - **Child tier**: children from free-age threshold up to child/adult threshold → configurable reduced rate (default: **50%**)
+  - **Adult tier**: from child/adult threshold upward → full rate (100%)
+- **Age threshold defaults** (all overridable by organizer per event):
+  - Free under: organizer defines (e.g. under 3)
+  - Child threshold: default **12 years old**
+  - Organizer can change both thresholds and the child percentage
+- **Applies to both**: food quantity planning AND cost calculation — same ratios used consistently
+- **Alcohol**: children are **always** excluded from alcohol costs and quantities, regardless of age tier settings
+**Impact**: Event aggregate must store age tier configuration; attendee age must be captured at RSVP time
 
 #### 🔴 HS-5: Late RSVP Changes
 **Issue**: Guest changes RSVP after catering order placed  
@@ -558,19 +565,21 @@
 - **Calculation basis**: Per meal attended, not flat per event
   - Example: arrive Friday dinner, leave Saturday lunch → pays for 3 meals only
   - Fairness principle: you pay exactly for what you consume
-- **Adult/child split**: children pay a reduced share (ratio TBD — see HS-4)
-- **Alcohol costs**: tracked separately — only members who drink alcohol pay for alcohol
-  - Non-drinkers are never charged for alcohol
+- **Age tiers** (resolved in HS-4):
+  - Free tier (e.g. under 3): 0% — no food cost, no alcohol cost
+  - Child tier (e.g. 3–12): configurable reduced rate (default 50%) — no alcohol cost ever
+  - Adult tier (12+): 100% food rate + alcohol if drinker
+- **Alcohol costs**: tracked separately — only adult drinkers pay for alcohol
+  - Non-drinkers and all children are never charged for alcohol
   - Alcohol cost split equally among drinkers who attended that meal
 - **Guest costs**: host family member pays for all their guests — guests never pay directly
-  - A family member's bill = their own meals + all their guests' meals (at respective adult/child rates)
-  - If the family member drinks, their alcohol share is included in their bill
-  - Guests who drink: their alcohol share is billed to the host family member
-- **Formula**:
-  - Food bill: `Σ (meals_attended × meal_food_rate_per_person_type)` for self + guests
-  - Alcohol bill: `Σ (alcohol_cost / drinkers_at_that_meal)` for each meal attended where person is a drinker
+  - A family member's bill = their own meals + all their guests' meals (at respective age-tier rates)
+  - Alcohol shares for drinking guests are billed to the host family member
+- **Formula (per family member)**:
+  - Food bill: `Σ ( meals_attended × meal_food_rate × age_tier_factor )` for self + each guest
+  - Alcohol bill: `Σ ( alcohol_cost_per_meal / drinker_count_at_meal )` for each meal attended as drinker (adults only)
   - Total bill: food bill + alcohol bill
-**Impact**: Expense aggregate must separate alcohol from food costs, and track "is drinker" per attendee
+**Impact**: Expense aggregate must separate alcohol from food; Event must store age tier config; attendee age captured at RSVP time
 
 #### 🔴 HS-10: Contribution Coordination Race Condition
 **Issue**: Multiple people might declare same contribution simultaneously  
