@@ -53,6 +53,9 @@
 - **GuestDatesInheritedFromHost** - Guest dates automatically set to match family member
 - **GuestDatesOverridden** - Guest arrival/departure dates manually changed
 - **GuestStatusChanged** - Guest RSVP status changed (PENDING→ACCEPTED/DECLINED/etc.)
+- **GuestStatusPropagatedFromHost** - Guest status changed because host family member status changed
+- **GuestModeConverted** - Guest converted from Proxy to Direct mode (email added)
+- **GuestRSVPTakenOver** - Guest took over management of their own RSVP after mode conversion
 - **GuestRemovedFromEvent** - Guest was removed by family member
 - **HostDatesChanged** - Family member dates changed (may affect guest dates)
 
@@ -216,16 +219,21 @@
 #### 3a. **Guest** (New Aggregate)
 - **Identity**: GuestId
 - **Enforces**:
-  - Guest must be invited by confirmed family member (ACCEPTED or LATE_RESPONSE)
-  - Guest deadline = event RSVP deadline (no new countdown)
+  - Guest status/workflow is **linked to and follows host family member status/workflow**
+    - Host DECLINED → guest automatically DECLINED
+    - Host NO_RESPONSE → guest NO_RESPONSE
+    - Host LATE_RESPONSE → guest deadline remains the original event deadline
+  - Guest deadline = event RSVP deadline (no new countdown from when guest was added)
   - Guest status uses same model as family member (PENDING/ACCEPTED/DECLINED/NO_RESPONSE/LATE_RESPONSE)
   - If Direct mode (email provided), guest manages their own RSVP
   - If Proxy mode (no email), family member manages guest RSVP
+  - **Mixed modes allowed**: family member can have one guest in Direct and another in Proxy
+  - **Mode switching allowed**: Proxy → Direct (add email later, guest takes over RSVP)
+  - **No guest count limit** per family member
   - Guest dates default to host family member dates unless overridden
   - Each guest provides their own dietary restrictions
-  - Cannot exceed max guests per family member (if configured)
-- **Commands**: InitiateGuestInvitation, AddGuestViaEmail, AddGuestViaProxy, SubmitGuestRSVP, SubmitGuestProxyRSVP, RemoveGuest
-- **Events**: GuestAddedViaEmail, GuestAddedViaProxy, GuestRSVPSubmitted, GuestProxyRSVPSubmitted, GuestDatesInheritedFromHost, GuestRemovedFromEvent
+- **Commands**: InitiateGuestInvitation, AddGuestViaEmail, AddGuestViaProxy, SubmitGuestRSVP, SubmitGuestProxyRSVP, RemoveGuest, ConvertProxyToDirectMode
+- **Events**: GuestAddedViaEmail, GuestAddedViaProxy, GuestRSVPSubmitted, GuestProxyRSVPSubmitted, GuestDatesInheritedFromHost, GuestRemovedFromEvent, GuestModeConverted, GuestStatusLinkedToHost
 
 #### 4. **Accommodation**
   - Departure date must be after or on arrival
@@ -323,6 +331,14 @@
 11. **Guest No Response Policy**
     - **When**: RSVPDeadlinePassed
     - **Then**: MarkGuestAsNoResponse (for all Pending guests, same as family members)
+
+12. **Guest Status Linked To Host Policy**
+    - **When**: HostRSVPStatusChanged (family member changes status)
+    - **Then**: PropagateStatusChangeToAllLinkedGuests
+    - **Examples**:
+      - Host → DECLINED: all guests → DECLINED
+      - Host → NO_RESPONSE: all guests → NO_RESPONSE
+      - Host → LATE_RESPONSE (re-accepts): guests unblocked, can continue their own flow
 
 8. **Cost Update Policy**
    - **When**: ExpenseAdded OR PaymentReceived
