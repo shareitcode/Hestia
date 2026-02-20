@@ -511,17 +511,13 @@
 #### ✅ HS-4: Food Quantity Standards (RESOLVED)
 **Issue**: Portion sizes vary by culture/family  
 **Resolution**:
-- **Age-based tiers** (configurable per event by organizer):
-  - **Free tier**: children under a certain age pay nothing and count as 0 portions (e.g. babies/toddlers)
-  - **Child tier**: children from free-age threshold up to child/adult threshold → configurable reduced rate (default: **50%**)
-  - **Adult tier**: from child/adult threshold upward → full rate (100%)
-- **Age threshold defaults** (all overridable by organizer per event):
-  - Free under: organizer defines (e.g. under 3)
-  - Child threshold: default **12 years old**
-  - Organizer can change both thresholds and the child percentage
+- **Age-based tiers** — default values (all thresholds and percentages configurable per event by organizer):
+  - **Free tier**: under **6 years old** → 0% (no food cost, no alcohol cost)
+  - **Child tier**: **6 to 12 years old** → **50%** of adult rate (no alcohol cost ever)
+  - **Adult tier**: **12 years old and over** → 100% (alcohol if drinker)
 - **Applies to both**: food quantity planning AND cost calculation — same ratios used consistently
 - **Alcohol**: children are **always** excluded from alcohol costs and quantities, regardless of age tier settings
-**Impact**: Event aggregate must store age tier configuration; attendee age must be captured at RSVP time
+**Impact**: Event aggregate must store age tier configuration (free threshold, child threshold, child percentage); attendee age must be captured at RSVP time
 
 #### 🔴 HS-5: Late RSVP Changes
 **Issue**: Guest changes RSVP after catering order placed  
@@ -565,9 +561,9 @@
 - **Calculation basis**: Per meal attended, not flat per event
   - Example: arrive Friday dinner, leave Saturday lunch → pays for 3 meals only
   - Fairness principle: you pay exactly for what you consume
-- **Age tiers** (resolved in HS-4):
-  - Free tier (e.g. under 3): 0% — no food cost, no alcohol cost
-  - Child tier (e.g. 3–12): configurable reduced rate (default 50%) — no alcohol cost ever
+- **Age tiers** (resolved in HS-4 — defaults overridable by organizer):
+  - Free tier (under 6): 0% — no food cost, no alcohol cost
+  - Child tier (6–12): 50% food rate — no alcohol cost ever
   - Adult tier (12+): 100% food rate + alcohol if drinker
 - **Alcohol costs**: tracked separately — only adult drinkers pay for alcohol
   - Non-drinkers and all children are never charged for alcohol
