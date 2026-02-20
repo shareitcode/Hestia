@@ -483,22 +483,25 @@
 
 ### Critical Hot Spots
 
-#### 🔴 HS-1: "No Response" Status Complexity
+#### ✅ HS-1: "No Response" Status Complexity (RESOLVED)
 **Issue**: How to handle buffer planning without assuming guests won't come  
-**Questions**:
-- Do we always include "No Response" in all calculations?
-- Should organizers be able to toggle buffer on/off?
-- How do we visually distinguish confirmed vs. buffer in all dashboards?
-- What happens if someone marked "No Response" shows up?
-**Impact**: Affects accommodation, food, cost calculations throughout system
+**Resolution**:
+- **All dashboards** (food, accommodation, costs) always show **both scenarios side by side** — no toggle, no default
+  - Left/Confirmed column: Accepted + Late Response attendees only
+  - Right/Buffer column: Confirmed + No Response attendees
+- **NO_RESPONSE assumptions in buffer calculations**:
+  - Alcohol: counted as **non-drinker** (optimistic — avoids over-ordering alcohol)
+  - Guests: counted as **1 adult only** (their own person, unknown guests ignored)
+  - Age tier: counted as **adult** (100% rate)
+- **Rationale**: buffer exists to avoid being caught short on beds/food, but keeps alcohol and guest estimates conservative
+**Impact**: All planning views must render two columns simultaneously; NO_RESPONSE projection rules must be consistent across accommodation, food, and cost contexts
 
-#### 🔴 HS-2: Dual Scenario Calculations
+#### ✅ HS-2: Dual Scenario Calculations (RESOLVED)
 **Issue**: Every quantity/cost calculation needs both confirmed and buffer views  
-**Questions**:
-- Do we calculate everything twice in real-time?
-- Can we optimize with cached projections?
-- How do we ensure consistency across all contexts?
-**Impact**: Performance and consistency across system
+**Resolution**: Both scenarios always displayed side by side (see HS-1). Same calculation engine, two input sets:
+- Confirmed set: status IN (ACCEPTED, LATE_RESPONSE) with full attendee data
+- Buffer set: Confirmed set + NO_RESPONSE (each counted as 1 adult, non-drinker, no unknown guests)
+**Impact**: Read models must project both scenarios; consider caching with invalidation on RSVP status changes
 
 #### 🔴 HS-3: Accommodation Overbooking
 **Issue**: What if "No Response" guests show up and accommodation is full?  
