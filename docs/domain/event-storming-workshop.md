@@ -1,0 +1,701 @@
+# Event Storming Workshop - Hestia Domain
+## Workshop Overview
+
+**Date**: 2026-02-20  
+**Objective**: Map the Hestia domain to identify domain events, commands, aggregates, policies, and hot spots  
+**Method**: Event Storming (Alberto Brandolini)  
+**Focus**: Family Reunion (Cousinade) Management System
+
+---
+
+## 1. Domain Events (Orange Stickies) 🟧
+*Events are facts that happened in the past tense*
+
+### Event Management Context
+- **EventCreated** - An organizer created a new cousinade event
+- **EventDetailsUpdated** - Event information was modified
+- **EventPublished** - Event was made visible to family members
+- **EventCancelled** - Event was cancelled
+- **EventArchived** - Event was moved to history after completion
+
+### Invitation Context
+- **InvitationsSent** - Invitations were sent to family members
+- **InvitationOpened** - A family member opened their invitation link
+- **ReminderScheduleConfigured** - Organizer set up automatic reminder schedule
+- **ReminderSent** - An automatic or manual reminder was sent
+- **ReminderDelivered** - Email/SMS was confirmed delivered
+- **ReminderFailed** - Reminder delivery failed
+- **RSVPDeadlineSet** - Organizer defined the RSVP deadline
+- **RSVPDeadlineApproaching** - Deadline is within X days
+- **RSVPDeadlinePassed** - Deadline has expired
+
+### RSVP Context
+- **RSVPSubmitted** - A family member submitted their RSVP response
+- **RSVPAccepted** - Family member confirmed attendance
+- **RSVPDeclined** - Family member declined invitation
+- **RSVPUpdated** - Family member changed their response
+- **RSVPLateResponseReceived** - Response received after deadline
+- **RSVPMarkedAsNoResponse** - Guest moved to "No Response" status after deadline
+- **ArrivalDateSpecified** - Arrival date/time was provided
+- **DepartureDateSpecified** - Departure date/time was provided
+- **DietaryRestrictionsProvided** - Special dietary needs were specified
+- **SpecialRequirementsNoted** - Accessibility or other special needs noted
+
+### Guest Management Context
+- **GuestInvitationInitiated** - Family member started inviting a guest
+- **GuestAddedViaEmail** - Family member provided guest email (Direct mode)
+- **GuestAddedViaProxy** - Family member added guest without email (Proxy mode)
+- **GuestDirectInvitationSent** - System sent email invitation to guest
+- **GuestInvitationAccepted** - Guest accepted invitation via email link
+- **GuestRSVPSubmitted** - Guest submitted their own RSVP (Direct mode)
+- **GuestProxyRSVPSubmitted** - Family member submitted RSVP for guest (Proxy mode)
+- **GuestDietaryRestrictionsProvided** - Guest provided dietary needs
+- **GuestDatesInheritedFromHost** - Guest dates automatically set to match family member
+- **GuestDatesOverridden** - Guest arrival/departure dates manually changed
+- **GuestStatusChanged** - Guest RSVP status changed (PENDING→ACCEPTED/DECLINED/etc.)
+- **GuestRemovedFromEvent** - Guest was removed by family member
+- **HostDatesChanged** - Family member dates changed (may affect guest dates)
+
+### Accommodation Context
+- **HouseAdded** - A house was added to available accommodations
+- **RoomConfigured** - A room with beds was set up in a house
+- **BedReserved** - A bed was reserved/booked
+- **BedAssigned** - Organizer assigned a guest to a bed
+- **BedReleased** - Bed booking was cancelled
+- **NightStaySpecified** - Guest indicated which nights they're staying
+- **AccommodationCapacityReached** - A house/room is fully booked
+- **OverflowAlertTriggered** - More guests than available beds
+
+### Meal Planning Context
+- **MealScheduleCreated** - Organizer defined meal schedule
+- **MealAdded** - A meal event was added (e.g., Saturday Dinner)
+- **CateringMenuCreated** - Organizer set up catering options
+- **MenuItemAdded** - A catering item was added to menu
+- **GuestVotedForMenuItem** - Guest voted for a menu item
+- **GuestSelectedNoneOption** - Guest indicated dissatisfaction with options
+- **GuestContributionDeclared** - Guest declared what they're bringing
+- **ContributionConfirmed** - Guest confirmed they will bring item
+- **ContributionCancelled** - Guest can no longer bring item
+- **QuantityCalculated** - System calculated food quantities needed
+- **DuplicateContributionDetected** - Multiple guests bringing same item
+- **ShoppingListGenerated** - System generated catering order list
+- **CateringOrderPlaced** - Organizer placed order with caterer
+
+### Cost Management Context
+- **ExpenseAdded** - An expense was recorded
+- **ExpenseUpdated** - Expense details were modified
+- **ReceiptAttached** - Receipt/proof was uploaded
+- **CostSplitCalculated** - Per-person costs were calculated
+- **PaymentReceived** - Someone paid their share
+- **PaymentReminded** - Payment reminder was sent
+- **BudgetExceeded** - Total expenses exceeded budget
+
+### User Management Context
+- **UserRegistered** - New user created an account
+- **UserProfileUpdated** - User modified their profile
+- **UserRoleAssigned** - User was given organizer role
+- **UserNotificationPreferencesSet** - User configured notifications
+
+---
+
+## 2. Commands (Blue Stickies) 🟦
+*Actions that trigger domain events*
+
+### Event Commands
+- CreateEvent
+- UpdateEventDetails
+- PublishEvent
+- CancelEvent
+- ArchiveEvent
+
+### Invitation Commands
+- SendInvitations
+- ConfigureReminderSchedule
+- SendManualReminder
+- SendBulkReminders
+- SetRSVPDeadline
+- ExtendRSVPDeadline
+
+### RSVP Commands
+- SubmitRSVP
+- UpdateRSVP
+- SpecifyArrivalDate
+- SpecifyDepartureDate
+- ProvideDietaryRestrictions
+- MarkAsNoResponse (System)
+- AcceptLateResponse
+
+### Guest Management Commands
+- InitiateGuestInvitation
+- AddGuestViaEmail (Direct mode)
+- AddGuestViaProxy (Proxy mode)
+- SendGuestDirectInvitation
+- SubmitGuestRSVP (by guest)
+- SubmitGuestProxyRSVP (by family member)
+- UpdateGuestRSVP
+- ProvideGuestDietaryRestrictions
+- OverrideGuestDates
+- SyncGuestDatesWithHost
+- RemoveGuest
+- ConvertProxyToDirectMode
+
+### Accommodation Commands
+- AddHouse
+- ConfigureRoom
+- ReserveBed
+- AssignBed
+- ReleaseBed
+- SpecifyNightStay
+- SetRoomPriority
+
+### Meal Planning Commands
+- CreateMealSchedule
+- AddMeal
+- CreateCateringMenu
+- AddMenuItem
+- VoteForMenuItem
+- SelectNoneOption
+- DeclareContribution
+- ConfirmContribution
+- CancelContribution
+- CalculateQuantities
+- GenerateShoppingList
+- PlaceCateringOrder
+
+### Cost Management Commands
+- AddExpense
+- UpdateExpense
+- AttachReceipt
+- CalculateCostSplit
+- RecordPayment
+- SendPaymentReminder
+
+### User Commands
+- RegisterUser
+- UpdateUserProfile
+- AssignOrganizerRole
+- SetNotificationPreferences
+
+---
+
+## 3. Aggregates (Yellow Stickies) 🟨
+*Business entities that enforce invariants and handle commands*
+
+### Core Aggregates
+
+#### 1. **Event** (Root)
+- **Identity**: EventId
+- **Enforces**:
+  - Event dates are in the future when created
+  - Event must be published before invitations sent
+  - Cannot cancel event after it starts
+- **Commands**: CreateEvent, UpdateEventDetails, PublishEvent, CancelEvent
+- **Events**: EventCreated, EventDetailsUpdated, EventPublished, EventCancelled
+
+#### 2. **Invitation**
+- **Identity**: InvitationId
+- **Enforces**:
+  - Unique invitation per user per event
+  - Deadline must be before event date
+  - Cannot send reminders after event starts
+  - Reminder schedule must be before deadline
+- **Commands**: SendInvitations, ConfigureReminderSchedule, SendManualReminder, SetRSVPDeadline
+- **Events**: InvitationsSent, ReminderScheduleConfigured, ReminderSent, RSVPDeadlineSet
+
+#### 3. **RSVP**
+- **Identity**: RSVPId
+- **Enforces**:
+  - Cannot accept and decline simultaneously
+  - Arrival date must be before or on event start
+  - Departure date must be after or on arrival
+  - Status transitions: Pending → Accepted/Declined/NoResponse/LateResponse
+  - Can update RSVP anytime but tracked differently after deadline
+- **Commands**: SubmitRSVP, UpdateRSVP
+- **Events**: RSVPSubmitted, RSVPAccepted, RSVPDeclined, RSVPUpdated
+
+#### 3a. **Guest** (New Aggregate)
+- **Identity**: GuestId
+- **Enforces**:
+  - Guest must be invited by confirmed family member (ACCEPTED or LATE_RESPONSE)
+  - Guest deadline = event RSVP deadline (no new countdown)
+  - Guest status uses same model as family member (PENDING/ACCEPTED/DECLINED/NO_RESPONSE/LATE_RESPONSE)
+  - If Direct mode (email provided), guest manages their own RSVP
+  - If Proxy mode (no email), family member manages guest RSVP
+  - Guest dates default to host family member dates unless overridden
+  - Each guest provides their own dietary restrictions
+  - Cannot exceed max guests per family member (if configured)
+- **Commands**: InitiateGuestInvitation, AddGuestViaEmail, AddGuestViaProxy, SubmitGuestRSVP, SubmitGuestProxyRSVP, RemoveGuest
+- **Events**: GuestAddedViaEmail, GuestAddedViaProxy, GuestRSVPSubmitted, GuestProxyRSVPSubmitted, GuestDatesInheritedFromHost, GuestRemovedFromEvent
+
+#### 4. **Accommodation**
+  - Departure date must be after or on arrival
+  - Status transitions: Pending → Accepted/Declined/NoResponse/LateResponse
+  - Can update RSVP anytime but tracked differently after deadline
+- **Commands**: SubmitRSVP, UpdateRSVP, AddGuestToRSVP
+- **Events**: RSVPSubmitted, RSVPAccepted, RSVPDeclined, RSVPUpdated, GuestAdded
+
+#### 4. **Accommodation**
+- **Identity**: AccommodationId (HouseId)
+- **Enforces**:
+  - Cannot overbook beds (capacity constraint)
+  - Bed can only be reserved by one guest per night
+  - Guest must have accepted RSVP to book bed
+  - Night stay dates must be within event dates
+- **Commands**: AddHouse, ConfigureRoom, ReserveBed, AssignBed, ReleaseBed
+- **Events**: HouseAdded, RoomConfigured, BedReserved, BedAssigned, BedReleased
+
+#### 5. **Meal**
+- **Identity**: MealId
+- **Enforces**:
+  - Meal time must be within event dates
+  - Cannot vote on menu if RSVP declined
+  - Contribution quantity must be positive
+  - Cannot contribute same item twice
+- **Commands**: AddMeal, AddMenuItem, VoteForMenuItem, DeclareContribution
+- **Events**: MealAdded, MenuItemAdded, GuestVotedForMenuItem, GuestContributionDeclared
+
+#### 6. **Expense**
+- **Identity**: ExpenseId
+- **Enforces**:
+  - Amount must be positive
+  - Total split must equal expense amount
+  - Payer must be event participant
+  - Payment amount cannot exceed owed amount
+- **Commands**: AddExpense, CalculateCostSplit, RecordPayment
+- **Events**: ExpenseAdded, CostSplitCalculated, PaymentReceived
+
+#### 7. **User**
+- **Identity**: UserId
+- **Enforces**:
+  - Unique email/phone
+  - Valid contact information
+  - Role permissions (Organizer vs. Guest)
+- **Commands**: RegisterUser, UpdateUserProfile, AssignOrganizerRole
+- **Events**: UserRegistered, UserProfileUpdated, UserRoleAssigned
+
+---
+
+## 4. Policies (Lilac Stickies) 🟪
+*Rules that automatically trigger commands based on events*
+
+### Automated Policies
+
+1. **RSVP Deadline Policy**
+   - **When**: RSVPDeadlinePassed
+   - **Then**: MarkAsNoResponse (for all Pending RSVPs)
+
+2. **Reminder Schedule Policy**
+   - **When**: ReminderScheduleConfigured + Current Date matches schedule
+   - **Then**: SendAutomaticReminder (to all Pending RSVPs)
+
+3. **Organizer Alert Policy**
+   - **When**: RSVPDeadlineApproaching
+   - **Then**: NotifyOrganizerOfPendingCount
+
+4. **Capacity Alert Policy**
+   - **When**: BedReserved (and capacity reaches threshold)
+   - **Then**: TriggerAccommodationCapacityAlert
+
+5. **Duplicate Detection Policy**
+   - **When**: GuestContributionDeclared
+   - **Then**: CheckForDuplicateContributions (alert if found)
+
+6. **Quantity Recalculation Policy**
+   - **When**: RSVPSubmitted OR RSVPUpdated OR GuestContributionDeclared
+   - **Then**: RecalculateFoodQuantities
+
+7. **Late Response Notification Policy**
+   - **When**: RSVPMarkedAsNoResponse
+   - **Then**: SendInformationalNotification (to non-responsive guest)
+
+8. **Guest Deadline Policy**
+   - **When**: GuestAddedViaEmail OR GuestAddedViaProxy
+   - **Then**: ApplyEventRSVPDeadlineToGuest (no new countdown)
+
+9. **Guest Date Inheritance Policy**
+   - **When**: GuestAddedViaEmail OR GuestAddedViaProxy
+   - **Then**: InheritHostArrivalDepartureDates
+
+10. **Host Date Change Sync Policy**
+    - **When**: HostDatesChanged (family member updates arrival/departure)
+    - **Then**: PromptToSyncGuestDates (if guest dates not overridden)
+
+11. **Guest No Response Policy**
+    - **When**: RSVPDeadlinePassed
+    - **Then**: MarkGuestAsNoResponse (for all Pending guests, same as family members)
+
+8. **Cost Update Policy**
+   - **When**: ExpenseAdded OR PaymentReceived
+   - **Then**: RecalculateCostSplit
+
+9. **Meal Attendance Policy**
+   - **When**: ArrivalDateSpecified OR DepartureDateSpecified
+   - **Then**: UpdateMealAttendanceCounts
+
+10. **Budget Warning Policy**
+    - **When**: ExpenseAdded (and total exceeds budget threshold)
+    - **Then**: NotifyOrganizerOfBudgetStatus
+
+---
+
+## 5. Read Models / Views (Green Stickies) 🟩
+*What users see - projections of domain events*
+
+### Organizer Views
+1. **Event Dashboard**
+   - Event details and status
+   - Quick stats (RSVPs, accommodation, costs)
+   - Upcoming tasks/alerts
+
+2. **RSVP Dashboard**
+   - Response statistics (confirmed/buffer)
+   - Status breakdown chart
+   - Non-responsive list
+   - Reminder history
+   - Deadline countdown
+
+3. **Accommodation Overview**
+   - House occupancy map
+   - Night-by-night view
+   - Unassigned guests list
+   - Capacity alerts
+
+4. **Food Coordination Dashboard**
+   - Meal-by-meal view
+   - Catering vs. contributions
+   - Quantity calculator (confirmed/buffer)
+   - Dietary restrictions summary
+   - Shopping list
+
+5. **Financial Dashboard**
+   - Total expenses
+   - Cost per person (confirmed/buffer)
+   - Payment status by person
+   - Budget tracking
+
+6. **Attendance Analytics**
+   - Timeline of attendance (night-by-night)
+   - Peak attendance identification
+   - Meal attendance counts
+
+### Guest Views
+1. **Invitation Page**
+   - Event details
+   - RSVP form
+   - Deadline countdown
+
+2. **My RSVP**
+   - Current response status
+   - Guest list
+   - Arrival/departure dates
+
+3. **Accommodation Booking**
+   - Available houses/rooms
+   - Bed selection interface
+   - Current booking status
+
+4. **Food Preferences**
+   - Catering menu voting
+   - Contribution declaration form
+   - Dietary restrictions form
+
+5. **My Costs**
+   - Personal expense summary
+   - Amount owed/paid
+   - Payment history
+
+---
+
+## 6. External Systems (Pink Stickies) 🩷
+
+1. **Email Service** (SendGrid, AWS SES, etc.)
+   - Send invitations
+   - Send reminders
+   - Send notifications
+
+2. **SMS Service** (Twilio, etc.)
+   - Send SMS reminders
+   - Send urgent notifications
+
+3. **Payment Gateway** (Stripe, PayPal, etc.)
+   - Process payments
+   - Track transactions
+
+4. **File Storage** (AWS S3, Cloudinary, etc.)
+   - Store event images
+   - Store receipts
+   - Store room photos
+
+5. **Calendar Integration** (Google Calendar, iCal, etc.)
+   - Add event to personal calendar
+   - Send calendar invites
+
+6. **Notification Service** (Firebase, OneSignal, etc.)
+   - Push notifications to mobile apps
+
+---
+
+## 7. Hot Spots (Red Stickies) 🔴
+*Areas of complexity, uncertainty, or potential issues*
+
+### Critical Hot Spots
+
+#### 🔴 HS-1: "No Response" Status Complexity
+**Issue**: How to handle buffer planning without assuming guests won't come  
+**Questions**:
+- Do we always include "No Response" in all calculations?
+- Should organizers be able to toggle buffer on/off?
+- How do we visually distinguish confirmed vs. buffer in all dashboards?
+- What happens if someone marked "No Response" shows up?
+**Impact**: Affects accommodation, food, cost calculations throughout system
+
+#### 🔴 HS-2: Dual Scenario Calculations
+**Issue**: Every quantity/cost calculation needs both confirmed and buffer views  
+**Questions**:
+- Do we calculate everything twice in real-time?
+- Can we optimize with cached projections?
+- How do we ensure consistency across all contexts?
+**Impact**: Performance and consistency across system
+
+#### 🔴 HS-3: Accommodation Overbooking
+**Issue**: What if "No Response" guests show up and accommodation is full?  
+**Questions**:
+- Do we allow intentional overbooking?
+- Should organizer see "risk" indicators?
+- How to handle last-minute accommodation needs?
+**Impact**: Real-world problem that app must help solve
+
+#### 🔴 HS-4: Food Quantity Standards
+**Issue**: Portion sizes vary by culture/family  
+**Questions**:
+- French vs. American portion standards?
+- Adult vs. child portions - what ratios?
+- Configurable per event or system-wide defaults?
+- Who provides these standards (domain expert needed)?
+**Impact**: Core value proposition - must be accurate
+
+#### 🔴 HS-5: Late RSVP Changes
+**Issue**: Guest changes RSVP after catering order placed  
+**Questions**:
+- Can guests change after deadline? (Yes, but consequences)
+- Should there be a "hard deadline" for catering orders?
+- How to notify organizer of changes after point-of-no-return?
+- Penalty/restriction system needed?
+**Impact**: Real logistics problem
+
+#### ✅ HS-6: Guest vs. User Identity (RESOLVED)
+**Issue**: Are "guests" (invited by family members) users or just data?  
+**Resolution**:
+- **Both modes supported**: Family member can provide guest email (system sends invitation directly) OR family member submits RSVP on guest's behalf
+- **Guest status model**: Guests use the same status model as family members (PENDING, ACCEPTED, DECLINED, NO_RESPONSE, LATE_RESPONSE, CONFIRMED)
+- **Deadline**: Guests share the same RSVP deadline as the event (not a new countdown from when they're added)
+- **Dietary restrictions**: Each guest provides their own dietary restrictions
+- **Arrival/Departure dates**: Guests default to the same dates as their host family member. System displays informational message: "Your guest will be counted with the same arrival/departure schedule as you." Can be overridden if needed.
+**Impact**: User model supports both direct and proxy guest management
+
+#### 🔴 HS-7: Multi-Event Coordination
+**Issue**: Multiple events per year - shared data?  
+**Questions**:
+- Do dietary restrictions carry over to next event?
+- Historical accommodation preferences (e.g., always stays at brother's house)?
+- Re-use guest lists from previous events?
+**Impact**: Data model and event lifecycle
+
+#### 🔴 HS-8: Catering Order Timing
+**Issue**: When to finalize and place catering order?  
+**Questions**:
+- System-enforced deadline or manual organizer decision?
+- Notify organizer "ready to order"?
+- Lock quantities after order placed?
+- Handle post-order changes?
+**Impact**: Workflow design
+
+#### 🔴 HS-9: Cost Splitting Complexity
+**Issue**: Multiple ways families split costs  
+**Questions**:
+- Adults pay more than children?
+- Family units vs. individuals?
+- Different costs per person based on what they used?
+- Organizers exempt from certain costs?
+**Impact**: Expense aggregate complexity
+
+#### 🔴 HS-10: Contribution Coordination Race Condition
+**Issue**: Multiple people might declare same contribution simultaneously  
+**Questions**:
+- Real-time duplicate detection?
+- "Claim" system for popular items?
+- Allow duplicates with warning?
+**Impact**: Contribution aggregate and UI design
+
+#### 🔴 HS-11: Reminder Fatigue
+**Issue**: Too many reminders annoy family members  
+**Questions**:
+- Maximum number of reminders?
+- Respect user notification preferences?
+- Different tone for each reminder?
+- Organizer override vs. user control?
+**Impact**: Reminder policy design
+
+#### 🔴 HS-12: Mobile Offline Support
+**Issue**: Family members in rural areas or traveling  
+**Questions**:
+- Must work offline?
+- Sync strategy when back online?
+- Conflict resolution for offline changes?
+**Impact**: Architecture and technology choices
+
+---
+
+## 8. Bounded Contexts
+
+Based on the event storm, we identify these potential bounded contexts:
+
+### 1. **Event Organization Context**
+- **Purpose**: Event lifecycle management
+- **Aggregates**: Event
+- **Language**: Event, Organizer, Publish, Archive
+
+### 2. **Invitation & RSVP Context**
+- **Purpose**: Managing invitations and responses
+- **Aggregates**: Invitation, RSVP
+- **Language**: Invitation, RSVP, Deadline, Reminder, Status, Buffer, No Response, Confirmed
+
+### 3. **Accommodation Context**
+- **Purpose**: Housing and bed assignment
+- **Aggregates**: Accommodation (House), Room, Bed
+- **Language**: House, Room, Bed, Reserve, Assign, Capacity, Night Stay
+
+### 4. **Meal Planning Context**
+- **Purpose**: Food coordination
+- **Aggregates**: Meal, MenuItem, Contribution
+- **Language**: Meal, Menu, Catering, Contribution, Vote, Quantity, Portion, Dietary Restriction
+
+### 5. **Financial Context**
+- **Purpose**: Expense tracking and cost sharing
+- **Aggregates**: Expense, Payment
+- **Language**: Expense, Cost, Split, Payment, Budget, Receipt
+
+### 6. **User & Access Context**
+- **Purpose**: User management and authentication
+- **Aggregates**: User, Role
+- **Language**: User, Guest, Organizer, Permission, Profile
+
+---
+
+## 9. Context Map
+
+```
+┌─────────────────────────────┐
+│   Event Organization        │
+│   (Upstream/Core)           │
+└──────────┬──────────────────┘
+           │ Published Event
+           ├──────────────────────────┐
+           │                          │
+           ▼                          ▼
+┌──────────────────────┐   ┌─────────────────────┐
+│  Invitation & RSVP   │   │   Accommodation     │
+│   (Core Domain)      │   │   (Core Domain)     │
+└──────┬───────────────┘   └──────┬──────────────┘
+       │ RSVP Status              │ Bed Availability
+       │ Guest Count              │ Night Stay Info
+       │                          │
+       ├──────────┬───────────────┤
+       │          │               │
+       ▼          ▼               ▼
+┌──────────────────────────────────────┐
+│      Meal Planning Context           │
+│      (Core Domain)                   │
+│  - Needs RSVP status for quantities  │
+│  - Needs night stay for meal counts  │
+└──────────────┬───────────────────────┘
+               │ Cost Data
+               │ (catering orders)
+               ▼
+┌──────────────────────────┐
+│    Financial Context     │
+│    (Supporting)          │
+└──────────────────────────┘
+
+┌──────────────────────────┐
+│  User & Access Context   │
+│  (Generic Subdomain)     │
+└──────────────────────────┘
+   (Used by all contexts)
+```
+
+### Context Relationships:
+
+1. **Event Organization → Invitation & RSVP**: Partnership/Shared Kernel
+   - Event publishes, Invitation sends
+
+2. **Invitation & RSVP → Accommodation**: Customer/Supplier
+   - RSVP provides guest list and dates
+   - Accommodation validates guest eligibility
+
+3. **Invitation & RSVP → Meal Planning**: Customer/Supplier
+   - RSVP provides attendance counts
+   - RSVP provides dietary restrictions
+
+4. **Accommodation → Meal Planning**: Customer/Supplier
+   - Accommodation provides night-by-night attendance
+   - Helps identify peak attendance for meal planning
+
+5. **Meal Planning → Financial**: Customer/Supplier
+   - Meal provides cost data
+   - Financial tracks catering expenses
+
+6. **User & Access → All**: Published Language
+   - User context provides authentication
+   - All contexts consume user identity
+
+---
+
+## 10. Next Steps & Action Items
+
+### Immediate Actions:
+1. ✅ Map domain events and aggregates
+2. ⬜ Validate hot spots with stakeholders
+3. ⬜ Define aggregate boundaries more precisely
+4. ⬜ Design entity schemas based on aggregates
+5. ⬜ Prototype dual scenario calculation approach (HS-2)
+6. ⬜ Research food portion standards (HS-4)
+
+### Open Questions for Stakeholders:
+1. **Buffer Strategy** (HS-1): Always show buffer or make it toggleable?
+2. **Food Standards** (HS-4): What portion sizes do we use as defaults?
+3. **Guest Identity** (HS-6): Should guests have accounts?
+4. **Cost Splitting** (HS-9): What splitting methods are needed?
+5. **Offline Support** (HS-12): Is offline mobile support required?
+
+### Domain Refinement:
+1. Detail invariants for each aggregate
+2. Define value objects (Money, DateRange, Quantity, etc.)
+3. Map integration events between contexts
+4. Design anti-corruption layers for external systems
+5. Define ubiquitous language glossary
+
+### Technical Decisions:
+1. Event sourcing vs. state-based for RSVP/Accommodation?
+2. CQRS for read models?
+3. Eventual consistency acceptable where?
+4. Saga pattern for multi-context workflows?
+
+---
+
+## Workshop Participants
+*To be filled in:*
+- [ ] Domain Experts (Organizers who have run cousinades)
+- [ ] Technical Team
+- [ ] UX Designers
+- [ ] Stakeholders
+
+## References
+- Hestia Specification: `/docs/specifications/hestia-specification.md`
+- Domain Entities: `/docs/domain/entities/`
+- Event Storming Guide: Alberto Brandolini's "Introducing Event Storming"
+
+---
+
+*Workshop Document Version 1.0*  
+*Last Updated: 2026-02-20*
