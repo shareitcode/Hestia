@@ -542,14 +542,17 @@
 - Handle post-order changes?
 **Impact**: Workflow design
 
-#### 🔴 HS-9: Cost Splitting Complexity
+#### ✅ HS-9: Cost Splitting Complexity (RESOLVED)
 **Issue**: Multiple ways families split costs  
-**Questions**:
-- Adults pay more than children?
-- Family units vs. individuals?
-- Different costs per person based on what they used?
-- Organizers exempt from certain costs?
-**Impact**: Expense aggregate complexity
+**Resolution**:
+- **Calculation basis**: Per meal attended, not flat per event
+  - Example: arrive Friday dinner, leave Saturday lunch → pays for 3 meals only
+  - Fairness principle: you pay exactly for what you consume
+- **Adult/child split**: children pay a reduced share (ratio TBD — see HS-4)
+- **Guest costs**: host family member pays for all their guests — guests never pay directly
+  - A family member's bill = their own meals + all their guests' meals (at respective adult/child rates)
+- **Formula**: `bill = Σ (meals_attended × meal_rate_per_person_type)` for self + all guests
+**Impact**: Expense aggregate must track meal attendance per person and apply adult/child rates
 
 #### 🔴 HS-10: Contribution Coordination Race Condition
 **Issue**: Multiple people might declare same contribution simultaneously  
