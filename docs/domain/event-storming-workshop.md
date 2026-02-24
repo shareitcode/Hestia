@@ -523,14 +523,17 @@
 - **Alcohol**: children are **always** excluded from alcohol costs and quantities, regardless of age tier settings
 **Impact**: Event aggregate must store age tier configuration (free threshold, child threshold, child percentage); attendee age must be captured at RSVP time
 
-#### 🔴 HS-5: Late RSVP Changes
+#### ✅ HS-5: Late RSVP Changes (RESOLVED)
 **Issue**: Guest changes RSVP after catering order placed  
-**Questions**:
-- Can guests change after deadline? (Yes, but consequences)
-- Should there be a "hard deadline" for catering orders?
-- How to notify organizer of changes after point-of-no-return?
-- Penalty/restriction system needed?
-**Impact**: Real logistics problem
+**Resolution**:
+- **Deadline is hard for existing RSVPs**: once a guest has submitted their RSVP, it cannot be changed after the RSVP deadline — the form is disabled with a clear message explaining why
+- **No override**: nobody (including the organizer) can unlock a submitted RSVP after the deadline passes
+- **LATE_RESPONSE status** — applies only to guests who had NO_RESPONSE before the deadline:
+  - They can still submit a limited first-time RSVP after the deadline: attendance (coming / not coming) + food contributions only
+  - They **cannot** select from the catering menu — menu choices are locked at the RSVP deadline
+- **Late RSVP window**: organizer-configurable — a fixed window before the event start (e.g., "allow late responses up to X days/weeks before the event")
+- **Organizer notification**: both in-app notification and email when a LATE_RESPONSE is submitted
+**Impact**: RSVP aggregate enforces deadline lock; RSVP form distinguishes full submission (pre-deadline) from limited late submission (post-deadline, pre-event window); Event stores late-RSVP-window configuration; ReminderService sends organizer dual notifications on late response
 
 #### ✅ HS-6: Guest vs. User Identity (RESOLVED)
 **Issue**: Are "guests" (invited by family members) users or just data?  
