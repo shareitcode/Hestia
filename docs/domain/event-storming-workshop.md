@@ -545,13 +545,14 @@
 - **Arrival/Departure dates**: Guests default to the same dates as their host family member. System displays informational message: "Your guest will be counted with the same arrival/departure schedule as you." Can be overridden if needed.
 **Impact**: User model supports both direct and proxy guest management
 
-#### 🔴 HS-7: Multi-Event Coordination
-**Issue**: Multiple events per year - shared data?  
-**Questions**:
-- Do dietary restrictions carry over to next event?
-- Historical accommodation preferences (e.g., always stays at brother's house)?
-- Re-use guest lists from previous events?
-**Impact**: Data model and event lifecycle
+#### ✅ HS-7: Multi-Event Coordination (RESOLVED)
+**Issue**: Multiple events per year — shared data?  
+**Resolution**:
+- **Dietary restrictions**: stored on the User profile and pre-filled in the RSVP form for each new event — guest must explicitly confirm or update before submitting (no silent carry-over)
+- **Accommodation preferences**: organizer sees a reference hint of past assignments (e.g., "Last event: House B, Room 2") but nothing is auto-booked — beds are assigned fresh each event
+- **Guest lists**: organizer can import the attendee list from a previous event as a starting point — presented as suggestions only, not auto-invited; each new event requires a fresh invitation cycle
+- **Data scope**: RSVP, accommodation, and cost records are strictly scoped per event — no cross-event data in normal views; a separate organizer history section provides cross-event trends (attendance summaries, cost history)
+**Impact**: User aggregate stores dietary restrictions and preferences as profile fields; Event creation wizard offers "import guest list from previous event"; Accommodation dashboard shows past assignment hint per guest; History view is a separate organizer-only read model
 
 #### 🔴 HS-8: Catering Order Timing
 **Issue**: When to finalize and place catering order?  
