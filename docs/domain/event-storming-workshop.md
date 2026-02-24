@@ -503,13 +503,14 @@
 - Buffer set: Confirmed set + NO_RESPONSE (each counted as 1 adult, non-drinker, no unknown guests)
 **Impact**: Read models must project both scenarios; consider caching with invalidation on RSVP status changes
 
-#### 🔴 HS-3: Accommodation Overbooking
+#### ✅ HS-3: Accommodation Overbooking (RESOLVED)
 **Issue**: What if "No Response" guests show up and accommodation is full?  
-**Questions**:
-- Do we allow intentional overbooking?
-- Should organizer see "risk" indicators?
-- How to handle last-minute accommodation needs?
-**Impact**: Real-world problem that app must help solve
+**Resolution**:
+- **Hard capacity limit**: system enforces max beds per house/room — no overbooking allowed under any circumstance
+- **Dual assignment mode**: beds can be assigned by the organizer OR selected by the family member / guest themselves (hybrid self-service model, consistent with the accommodation hybrid booking mode already documented)
+- **No risk indicators**: organizer manages accommodation planning manually — no system-generated overflow alerts
+- **Last-minute situations**: out of scope — the app has no responsibility beyond assignment management
+**Impact**: Accommodation aggregate enforces hard capacity; assignment action is available to both organizer (assign) and family member/guest (self-select)
 
 #### ✅ HS-4: Food Quantity Standards (RESOLVED)
 **Issue**: Portion sizes vary by culture/family  
