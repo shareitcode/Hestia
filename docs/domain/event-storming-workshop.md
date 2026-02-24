@@ -595,14 +595,14 @@
 - **No complex locking required**: optimistic concurrency is sufficient — contribution declarations are low-frequency events in a family context
 **Impact**: Contribution aggregate stores contributor list per slot; UI shows count-only warning to guests on duplicate claim; organizer view exposes full contributor names; no claim reservation or distributed lock needed
 
-#### 🔴 HS-11: Reminder Fatigue
+#### ✅ HS-11: Reminder Fatigue (RESOLVED)
 **Issue**: Too many reminders annoy family members  
-**Questions**:
-- Maximum number of reminders?
-- Respect user notification preferences?
-- Different tone for each reminder?
-- Organizer override vs. user control?
-**Impact**: Reminder policy design
+**Resolution**:
+- **Maximum reminders**: a fixed cap defined by the organizer at the **application level** (global setting, not per event) — all events share the same configured maximum
+- **User opt-out**: family members can opt out of automated reminders in their profile; the organizer can override this opt-out for urgent communications
+- **Tone**: same message template used for all reminders — no escalating or varying tone
+- **No ad-hoc override**: only the automated reminder schedule applies — the organizer cannot send manual one-off reminders outside the schedule
+**Impact**: Application settings aggregate stores global reminder cap; User aggregate stores notification opt-out preference; ReminderService respects opt-out but accepts organizer-flagged urgent override
 
 #### 🔴 HS-12: Mobile Offline Support
 **Issue**: Family members in rural areas or traveling  
