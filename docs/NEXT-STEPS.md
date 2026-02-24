@@ -39,14 +39,31 @@ Once decided → update `.specify/memory/constitution.md` with the technology co
 
 ## 📋 Next Tasks (in order)
 
-### 1. Fix `docfx` CLI — make it runnable directly in terminal
+### 1. 🔴 Refine `.github/` — Copilot CLI guidelines and custom agents
+The `.github/` folder needs to be expanded into a proper Copilot workspace with fine-grained instructions and dedicated agents. Cover:
+- **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns) once tech stack is decided; add architecture conventions (layering, dependency rules, folder structure per layer)
+- **Git conventions** — conventional commits, branch naming (`NNN-short-description`), PR rules, no Co-authored-by trailer
+- **Custom agent: Event Storming** — a dedicated agent that knows the workshop format, hot spot resolution process, domain event naming conventions, and always asks the user (as business expert) before recording decisions
+- **Custom agent: User Stories** — a dedicated agent that knows the Hestia story format, INVEST criteria, acceptance scenario structure, and cross-checks against the domain model and constitution before writing
+- **Custom agent: Domain Model** — agent that enforces BR/VR naming, entity file structure, and validates business rules against the event storming workshop
+- **Prompts** — add custom prompts for common tasks (new entity, new story, new feature spec, domain decision)
+
+Files to create/update:
+- `.github/copilot-instructions.md` (update with conventions once stack known)
+- `.github/agents/hestia.event-storming.agent.md`
+- `.github/agents/hestia.user-stories.agent.md`
+- `.github/agents/hestia.domain-model.agent.md`
+- `.github/prompts/hestia.new-entity.prompt.md`
+- `.github/prompts/hestia.new-story.prompt.md`
+
+### 2. Fix `docfx` CLI — make it runnable directly in terminal
 Currently requires `DOTNET_ROOT=$(dirname $(which dotnet)) ~/.dotnet/tools/docfx ...` which is not ergonomic.  
 Fix options to investigate:
 - Add `~/.dotnet/tools` to `$PATH` permanently (`.bashrc` / `.zshrc`)
 - Or create a shell alias / wrapper script at a location already in `$PATH`
 - Verify with: `docfx --version` after fix
 
-### 2. Solve user story / spec sync — single source of truth
+### 3. Solve user story / spec sync — single source of truth
 Currently user stories live in `docs/user-stories/` and specs in `.specify/memory/`.  
 Both need to stay in sync, which means manual double updates. Fix options to investigate:
 - Make `docs/user-stories/` the **only** source and have `.specify/memory/` reference (symlink or include) those files
@@ -54,21 +71,21 @@ Both need to stay in sync, which means manual double updates. Fix options to inv
 - Or write a simple script that syncs/validates consistency between the two locations
 - Goal: one edit → both places always consistent
 
-### 3. Review all docs — decide if enough detail to start development
+### 4. Review all docs — decide if enough detail to start development
 Read through all documentation with fresh eyes:
 - Are entity definitions complete enough to write a database schema?
 - Are user stories detailed enough for a developer to implement without asking questions?
 - Is anything missing for the chosen tech stack (once decided)?
 - Update or add detail where needed before writing any code
 
-### 4. Decide tech stack
+### 5. Decide tech stack
 See "First Thing to Decide" section above. Unblocks everything else.
 
-### 5. Update the Spec Kit constitution
+### 6. Update the Spec Kit constitution
 File: `.specify/memory/constitution.md`  
 Add the chosen tech stack constraints to the constitution so all future specs are grounded in the right technology.
 
-### 6. Create the first feature branch + spec
+### 7. Create the first feature branch + spec
 ```bash
 git checkout -b 001-rsvp-system
 ```
@@ -80,21 +97,21 @@ Reference the domain model in docs/domain/ and the baseline spec in .specify/mem
 ```
 This generates `.specify/memory/001-rsvp-system/spec.md` — the first proper technical spec.
 
-### 7. Database schema design
+### 8. Database schema design
 - Create `docs/architecture/database-schema.md`
 - ER diagram covering all 9 entities
 - Reference entity files in `docs/domain/entities/`
 
-### 8. API design
+### 9. API design
 - Create `docs/architecture/api-design.md`
 - REST endpoints per bounded context
 - Auth flows, WebSocket events for real-time notifications (bed booking notifications)
 
-### 9. Start development
+### 10. Start development
 - Scaffold the project structure under `src/` based on chosen tech stack
 - Start with the domain layer (entities, value objects, enums)
 
-### 10. CI/CD + GitHub Actions
+### 11. CI/CD + GitHub Actions
 - Set up build pipeline
 - Run `docfx build` as part of CI to keep docs site always deployable
 - Consider deploying `_site/` to GitHub Pages
