@@ -554,14 +554,15 @@
 - **Data scope**: RSVP, accommodation, and cost records are strictly scoped per event — no cross-event data in normal views; a separate organizer history section provides cross-event trends (attendance summaries, cost history)
 **Impact**: User aggregate stores dietary restrictions and preferences as profile fields; Event creation wizard offers "import guest list from previous event"; Accommodation dashboard shows past assignment hint per guest; History view is a separate organizer-only read model
 
-#### 🔴 HS-8: Catering Order Timing
+#### ✅ HS-8: Catering Order Timing (RESOLVED)
 **Issue**: When to finalize and place catering order?  
-**Questions**:
-- System-enforced deadline or manual organizer decision?
-- Notify organizer "ready to order"?
-- Lock quantities after order placed?
-- Handle post-order changes?
-**Impact**: Workflow design
+**Resolution**:
+- **No system prompt**: organizer decides independently when to review and place the catering order — no automated "ready to order" notification
+- **Automatic catering lock**: triggered at the RSVP deadline (same cutoff date/time) — catering quantities are automatically frozen into a snapshot at that moment
+- **Post-lock quantities**: quantities remain frozen — the locked snapshot represents what the organizer committed to order; no live updates after the lock
+- **Order facilitation**: the app generates a shopping list / order summary (printable / shareable export) based on the locked snapshot — the organizer places the actual order manually off-system (phone, email, etc.)
+- **No caterer integration** in MVP
+**Impact**: Meal aggregate gains a CateringLocked state triggered automatically at RSVP deadline; a CateringOrderLocked domain event is emitted; locked quantities stored as a snapshot; shopping list export is a new organizer action on the Meal context
 
 #### ✅ HS-9: Cost Splitting Complexity (RESOLVED)
 **Issue**: Multiple ways families split costs  
