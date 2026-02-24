@@ -1,5 +1,26 @@
 # Hestia — Copilot Instructions
 
+## Spec-Driven Development (Spec Kit)
+
+This project uses [GitHub Spec Kit](https://github.github.com/spec-kit/). All feature work follows this workflow:
+
+| Command | Purpose | When to use |
+|---|---|---|
+| `/speckit.constitution` | Update project principles | When core rules change |
+| `/speckit.specify` | Create feature spec | Before planning any feature |
+| `/speckit.clarify` | Resolve ambiguities | After spec, before plan |
+| `/speckit.plan` | Generate technical plan | After spec is finalized |
+| `/speckit.checklist` | Validate requirements | After plan, before tasks |
+| `/speckit.tasks` | Break into tasks | After plan is approved |
+| `/speckit.analyze` | Cross-artifact audit | After tasks, before implement |
+| `/speckit.implement` | Execute implementation | Last step |
+
+Constitution: `.specify/memory/constitution.md`  
+Feature specs: `.specify/memory/<branch-name>/spec.md` (auto-detected by git branch)  
+Scripts: `.specify/scripts/bash/`
+
+---
+
 ## Project Status
 
 Hestia is in the **planning & specification phase** — no source code exists yet. All work is documentation: domain modelling, event storming, and specifications. The technology stack has not been decided.
