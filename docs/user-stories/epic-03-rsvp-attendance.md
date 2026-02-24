@@ -142,8 +142,11 @@ Complete invitation and RSVP management system including deadline tracking, auto
 - **Scenario**: Guest closes browser mid-form
   - **Expected**: Save draft automatically, allow resuming later
 
-- **Scenario**: Guest submits, then wants to change response
-  - **Expected**: Allow editing RSVP anytime, track history of changes
+- **Scenario**: Guest wants to change RSVP before deadline
+  - **Expected**: Allow editing anytime before the RSVP deadline; form shows "deadline in X days" reminder
+
+- **Scenario**: Guest wants to change RSVP after deadline
+  - **Expected**: Form is locked with a clear message explaining why; no override exists for any role (including organizer)
 
 - **Scenario**: Guest brings 10+ people
   - **Expected**: System accepts but flags for organizer review
@@ -156,7 +159,6 @@ Complete invitation and RSVP management system including deadline tracking, auto
 
 #### Technical Notes
 - Validate all inputs on client and server side
-- Auto-save draft every 30 seconds
 - Track RSVP submission timestamp
 - Store RSVP history for audit trail
 - Send transactional emails (confirmation, updates)
@@ -189,6 +191,14 @@ Complete invitation and RSVP management system including deadline tracking, auto
 3. **Given** a guest responds
    **When** their status changes from "Pending"
    **Then** they stop receiving automatic reminders
+
+4. **Given** a user has opted out of reminders in their profile
+   **When** the system sends scheduled reminders
+   **Then** that user is excluded, UNLESS the organizer marks the reminder as "urgent" (which overrides the opt-out)
+
+5. **Given** the global reminder cap is reached for a guest
+   **When** the system would schedule another reminder
+   **Then** no further reminders are sent to that guest for this event (cap is set application-wide, not per event)
 
 #### Happy Path
 1. Organizer creates event and sets RSVP deadline
@@ -228,6 +238,9 @@ Complete invitation and RSVP management system including deadline tracking, auto
 - Track reminder history per guest
 - Allow organizer to preview reminder content
 - Support timezone handling for deadline calculation
+- Respect user notification opt-out preferences (stored on User profile)
+- Enforce global maximum reminder count (configured in ApplicationSettings, shared across all events)
+- Organizer-flagged urgent reminders override user opt-out
 
 #### Dependencies
 - E3-01: Send invitations
@@ -235,65 +248,14 @@ Complete invitation and RSVP management system including deadline tracking, auto
 
 ---
 
-### Story E3-04: Send Manual Reminders
-**Status**: 🔴 Not Started  
-**Priority**: Medium  
-**Story Points**: 3
+### ~~Story E3-04: Send Manual Reminders~~ → REMOVED (HS-11)
+**Status**: ❌ Removed — ruled out by business decision  
 
-**As an** organizer  
-**I want to** manually send reminders to specific guests  
-**So that** I can follow up with particular people or groups
-
-#### Acceptance Criteria
-1. **Given** I'm viewing the attendance dashboard
-   **When** I select specific guests with "Pending" status
-   **Then** I can send a targeted reminder immediately
-
-2. **Given** I want to send bulk reminder
-   **When** I click "Remind All Pending"
-   **Then** all guests with "Pending" status receive a reminder
-
-3. **Given** I'm sending manual reminder
-   **When** I add a personalized message
-   **Then** my message is included in the reminder email/SMS
-
-#### Happy Path
-1. Organizer opens attendance dashboard
-2. Dashboard shows list of guests with "Pending" status
-3. Organizer selects 3 specific guests (checkboxes)
-4. Organizer clicks "Send Reminder" button
-5. Modal opens with reminder preview
-6. Organizer optionally adds personal message
-7. Organizer confirms send
-8. System sends reminders immediately
-9. Organizer sees confirmation with sent count
-10. Reminder history is updated for those guests
-
-#### Edge Cases
-- **Scenario**: Selected guest has already responded since page load
-  - **Expected**: Skip that guest, inform organizer, send to others
-
-- **Scenario**: Organizer tries to remind "Declined" or "Accepted" guests
-  - **Expected**: Warn organizer, allow override if intentional
-
-- **Scenario**: Personal message exceeds character limit
-  - **Expected**: Show character count, prevent submission if too long
-
-- **Scenario**: No guests selected
-  - **Expected**: Disable "Send Reminder" button
-
-- **Scenario**: Bulk reminder with 50+ recipients
-  - **Expected**: Queue reminders, show progress, confirm when complete
-
-#### Technical Notes
-- Track manual reminder history separately from automatic
-- Show reminder count per guest (auto + manual)
-- Prevent spam (e.g., max 1 reminder per guest per day)
-- Support bulk actions with progress indicator
-
-#### Dependencies
-- E3-01: Send invitations
-- E3-05: Attendance dashboard
+> **HS-11 Resolution**: The organizer cannot send manual one-off reminders outside the automated reminder schedule. Only the configured schedule applies. There is no ad-hoc send capability.
+>
+> The organizer controls reminder timing and frequency by configuring the reminder schedule (E3-03). Urgent override of user opt-out is available through the schedule's urgency flag, not through ad-hoc sends.
+>
+> *See `docs/domain/event-storming-workshop.md` HS-11 for full resolution.*
 
 ---
 
@@ -477,8 +439,8 @@ Complete invitation and RSVP management system including deadline tracking, auto
    - **Food**: "24-28 meals to order"
    - **Costs**: "€450-€530 estimated"
 4. Visual distinction: Confirmed in green, buffer in yellow
-5. Organizer can toggle between views or see both simultaneously
-6. Export functionality includes both scenarios
+   Both scenarios always visible simultaneously — no toggle exists
+5. Export functionality includes both scenarios
 
 #### Edge Cases
 - **Scenario**: All guests have responded (no "No Response")
@@ -500,7 +462,6 @@ Complete invitation and RSVP management system including deadline tracking, auto
 - Real-time calculation based on current statuses
 - Color scheme: Green (#4CAF50) for confirmed, Yellow (#FFC107) for buffer
 - Provide tooltip explanations for each scenario
-- Consider adding "pessimistic" and "optimistic" planning modes
 
 #### Dependencies
 - E3-05: Attendance dashboard (status tracking)
@@ -515,14 +476,14 @@ Complete invitation and RSVP management system including deadline tracking, auto
 **Priority**: Medium  
 **Story Points**: 2
 
-**As a** family member  
-**I want to** submit my RSVP even after the deadline  
-**So that** I can still participate even if I'm late responding
+**As a** family member with NO_RESPONSE status  
+**I want to** submit a late RSVP after the deadline  
+**So that** I can confirm attendance and declare food contributions, even if I missed the deadline
 
 #### Acceptance Criteria
-1. **Given** the RSVP deadline has passed
-   **When** I access my invitation link
-   **Then** I can still submit my RSVP (form remains accessible)
+1. **Given** I have NO_RESPONSE status (never submitted an RSVP before the deadline)
+   **When** I access my invitation link within the late RSVP window
+   **Then** I can submit a first-time, limited RSVP (attendance + food contributions only)
 
 2. **Given** I submit RSVP after deadline
    **When** submission completes
@@ -532,11 +493,16 @@ Complete invitation and RSVP management system including deadline tracking, auto
    **When** organizer views my RSVP
    **Then** they see "Late Response" badge but all my details normally
 
+4. **Given** I'm submitting a LATE_RESPONSE
+   **When** I fill the form
+   **Then** the catering menu section is not shown — only attendance (coming/not coming) and food contributions are available
+
 #### Happy Path
 1. Deadline was March 15th
 2. Guest accesses invitation link on March 20th
 3. System shows message: "The RSVP deadline has passed, but you can still respond!"
-4. Guest fills out RSVP form normally
+4. Guest fills limited RSVP form: attendance only (coming/not coming) + food contributions
+   Note: catering menu selection is not available (locked at RSVP deadline)
 5. Guest submits
 6. System marks status as "Late Response"
 7. Organizer receives notification: "Guest X submitted late RSVP"
@@ -544,8 +510,11 @@ Complete invitation and RSVP management system including deadline tracking, auto
 9. Guest is included in "confirmed" count for planning
 
 #### Edge Cases
-- **Scenario**: Guest submits late, then changes response
-  - **Expected**: Allow changes, maintain "Late Response" tag
+- **Scenario**: Guest already submitted RSVP before deadline (ACCEPTED or DECLINED) and tries to change it after the deadline
+  - **Expected**: Form is locked — cannot be changed post-deadline; no override exists
+
+- **Scenario**: Guest with NO_RESPONSE tries to submit after the late RSVP window closes
+  - **Expected**: Form disabled; guest sees a message that the late submission window has closed
 
 - **Scenario**: Very late response (event is tomorrow)
   - **Expected**: Accept but show urgent notice to guest and organizer
@@ -685,14 +654,65 @@ Complete invitation and RSVP management system including deadline tracking, auto
 
 ---
 
+### Story E3-11: Guest RSVP Status Follows Host
+**Status**: 🔴 Not Started  
+**Priority**: High  
+**Story Points**: 3
+
+**As the** system  
+**I want to** propagate family member RSVP status changes to their linked guests  
+**So that** guest statuses remain consistent with their host's availability
+
+#### Acceptance Criteria
+1. **Given** a family member changes status to DECLINED
+   **When** the change is saved
+   **Then** all linked guests are automatically set to DECLINED (no guest action required)
+
+2. **Given** a family member who had DECLINED re-accepts (changes back to PENDING/ACCEPTED)
+   **When** the change is saved
+   **Then** all linked guests are reset to PENDING — their previous status is NOT restored
+
+3. **Given** a guest is in Direct mode (has their own account)
+   **When** their host re-accepts and they are reset to PENDING
+   **Then** the system sends them a notification asking them to re-submit their RSVP
+
+4. **Given** a guest is in Proxy mode (no account, host manages their RSVP)
+   **When** their host re-accepts and the guest is reset to PENDING
+   **Then** the host family member is notified to re-submit the guest RSVP on their behalf
+
+#### Happy Path
+1. Family member Pierre (ACCEPTED) changes status to DECLINED
+2. System automatically sets all Pierre's guests to DECLINED
+3. Guests are notified of their status change
+4. Pierre later re-accepts
+5. All Pierre's guests are reset to PENDING (not restored to previous ACCEPTED)
+6. Direct mode guests: receive notification "Your host re-accepted. Please re-submit your RSVP."
+7. Pierre receives task: "Re-submit RSVP for your proxy guests"
+
+#### Edge Cases
+- **Scenario**: Host declines when guest has already submitted their own RSVP (Direct mode)
+  - **Expected**: Guest is forced to DECLINED regardless; they will need to re-submit if host re-accepts
+
+- **Scenario**: Host changes status multiple times (Accepted → Declined → Accepted → Declined)
+  - **Expected**: Each change triggers full propagation; guests always reflect host's current state
+
+- **Scenario**: Guest is in the middle of filling their RSVP form when host declines
+  - **Expected**: Form submission blocked; guest sees "Your host has declined attendance"
+
+#### Dependencies
+- E3-02: RSVP submission
+- E1-04: Guest management (Direct/Proxy modes)
+
+---
+
 ## Epic Summary
 
-**Total Stories**: 10  
-**Total Story Points**: 36  
+**Total Stories**: 11  
+**Total Story Points**: 39  
 **Estimated Duration**: 6-8 sprints (2 weeks each)
 
 ### Priority Breakdown
-- **High Priority**: 7 stories (E3-01, E3-02, E3-03, E3-05, E3-06, E3-07)
+- **High Priority**: 8 stories (E3-01, E3-02, E3-03, E3-05, E3-06, E3-07, E3-11)
 - **Medium Priority**: 2 stories (E3-04, E3-08)
 - **Low Priority**: 1 story (E3-09, E3-10)
 
@@ -707,6 +727,7 @@ Complete invitation and RSVP management system including deadline tracking, auto
 8. E3-07: Dual-scenario planning (advanced planning)
 9. E3-09: RSVP history (audit)
 10. E3-10: Analytics (insights)
+11. E3-11: Guest status propagation (after E3-02)
 
 ### Testing Strategy
 - Unit tests for status transitions
