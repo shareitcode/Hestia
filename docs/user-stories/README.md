@@ -92,14 +92,15 @@ All stories should be:
 
 ## Epic Progress
 
-| Epic | Total Stories | Completed | In Progress | Not Started |
-|------|--------------|-----------|-------------|-------------|
-| Epic 1: User Management | TBD | 0 | 0 | TBD |
-| Epic 2: Event Management | TBD | 0 | 0 | TBD |
-| Epic 3: RSVP & Attendance | TBD | 0 | 0 | TBD |
-| Epic 4: Accommodation | TBD | 0 | 0 | TBD |
-| Epic 5: Food & Meal Planning | TBD | 0 | 0 | TBD |
-| Epic 6: Cost Management | TBD | 0 | 0 | TBD |
+| Epic | Stories | Story Points | Completed | In Progress | Not Started |
+|------|---------|-------------|-----------|-------------|-------------|
+| Epic 1: User Management | 6 | 21 | 0 | 0 | 6 |
+| Epic 2: Event Management | 6 | 18 | 0 | 0 | 6 |
+| Epic 3: RSVP & Attendance | 10 (+1 removed) | 36 | 0 | 0 | 10 |
+| Epic 4: Accommodation | 6 | 23 | 0 | 0 | 6 |
+| Epic 5: Food & Meal Planning | 7 | 20 | 0 | 0 | 7 |
+| Epic 6: Cost Management | 7 | 21 | 0 | 0 | 7 |
+| **Total** | **42** | **139** | 0 | 0 | 42 |
 
 ---
 
