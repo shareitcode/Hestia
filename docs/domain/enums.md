@@ -55,23 +55,42 @@ This document defines all enumeration types used throughout the Hestia domain mo
 | ACCEPTED | Confirmed attendance | Guest submits RSVP with "attending" |
 | DECLINED | Confirmed not attending | Guest submits RSVP with "not attending" |
 | NO_RESPONSE | Deadline passed without response | Automatic after deadline |
-| LATE_RESPONSE | Responded after deadline | Guest submits RSVP after deadline |
+| LATE_RESPONSE | First-time RSVP submitted after deadline (limited scope) | NO_RESPONSE guest submits attendance + contributions within the late RSVP window |
 
 **Business Logic**:
 - PENDING → (deadline passes) → NO_RESPONSE
-- NO_RESPONSE → (guest responds) → LATE_RESPONSE
-- ACCEPTED/DECLINED can change to each other (guest changes mind)
+- NO_RESPONSE → (guest responds within late RSVP window) → LATE_RESPONSE
+- ACCEPTED and DECLINED are locked after the RSVP deadline — no further status changes allowed
+- LATE_RESPONSE is limited in scope: attendance (coming/not coming) and food contributions only; catering menu selection is not available
 
 ### AttendeeType
-**Purpose**: Type of attendee for age-based planning
+**Purpose**: Type of attendee for age-based planning and cost calculation
 
-| Value | Description | Typical Age Range |
-|-------|-------------|-------------------|
-| ADULT | Adult attendee | 18+ years |
-| CHILD | Child attendee | 3-17 years |
-| INFANT | Baby/toddler | 0-2 years |
+| Value | Description | Default Age Range | Cost Rate |
+|-------|-------------|-------------------|-----------|
+| ADULT | Adult attendee — full food and alcohol costs | 12+ years (> childTierMaxAge) | 100% |
+| CHILD | Child attendee — reduced food cost, no alcohol | 6–11 years (freeTierMaxAge < age ≤ childTierMaxAge) | 50% (configurable) |
+| FREE | Free tier — no food or alcohol cost | Under 6 years (≤ freeTierMaxAge) | 0% |
 
-**Usage**: For meal planning (different portions) and accommodation (infants don't need separate beds)
+**Notes**:
+- All age thresholds are organizer-configurable per event via `event.ageTierConfig`
+- Default thresholds: FREE = under 6, CHILD = 6–11, ADULT = 12+
+- Children are **never** charged for alcohol regardless of tier settings
+- Attendee age is captured at RSVP time and used consistently for meal quantities and cost splitting
+- The INFANT value is deprecated — use FREE tier instead
+
+### CateringStatus
+**Purpose**: Lock state of catering quantities for a meal
+
+| Value | Description | When Set |
+|-------|-------------|----------|
+| UNLOCKED | Quantities are live and updating | Default during planning and voting |
+| LOCKED | Quantities frozen as snapshot at RSVP deadline | Automatically set when RSVP deadline passes |
+
+**Business Logic**:
+- UNLOCKED → LOCKED: Automatic when event.rsvpDeadline passes (CateringAutoLocked event emitted)
+- Once LOCKED, the lockedQuantitiesSnapshot on the Meal entity is immutable
+- Post-lock LATE_RESPONSE changes are recorded but do not update the snapshot
 
 ### MealAttendance
 **Purpose**: Whether attending specific meal

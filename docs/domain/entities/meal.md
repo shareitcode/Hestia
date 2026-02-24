@@ -27,6 +27,8 @@ The Meal entity represents a scheduled dining event during a cousinade, such as 
 | portionStandards | JSON | No | Default | Valid schema | Serving sizes config |
 | dietaryAccommodations | JSON | No | {} | Valid schema | Special diet tracking |
 | notes | String | No | null | Max 2000 chars | Organizer notes |
+| cateringLockedAt | DateTime | No | null | - | Timestamp when catering was automatically locked at RSVP deadline |
+| lockedQuantitiesSnapshot | JSON | No | null | Valid schema | Frozen quantity snapshot taken at catering lock time — used for shopping list and cost calculations |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
 
@@ -81,7 +83,7 @@ CANCELLED
 - PLANNING → MENU_READY: When organizer adds menu items
 - MENU_READY → VOTING_OPEN: When votingEnabled = true and menuPublished = true
 - VOTING_OPEN → VOTING_CLOSED: At votingDeadline or manual close
-- VOTING_CLOSED → FINALIZED: Organizer confirms final order
+- VOTING_CLOSED → FINALIZED: Automatically triggered at RSVP deadline (same cutoff as event.rsvpDeadline) — no manual action required
 - FINALIZED → COMPLETED: After meal is served
 - Any → CANCELLED: Organizer cancels meal
 
@@ -97,9 +99,10 @@ CANCELLED
 
 ### BR-M-002: Attendance Tracking
 - estimatedAttendees calculated from RSVP meal preferences
-- Two scenarios: confirmed only vs. with buffer
+- Two scenarios always shown side by side: confirmed only (ACCEPTED + LATE_RESPONSE) vs. with buffer (+ NO_RESPONSE)
 - Guests specify meal-by-meal attendance in RSVP
 - actualAttendees recorded post-event for historical tracking
+- At RSVP deadline: catering quantities are automatically locked into lockedQuantitiesSnapshot (status → FINALIZED)
 
 ### BR-M-003: Menu Management
 - Meal can have multiple menu items (from caterer)
@@ -115,10 +118,11 @@ CANCELLED
 - Popular items (>60% votes) ordered in larger quantities
 
 ### BR-M-005: Guest Contributions
-- Guests can declare what they're bringing from home
-- Contributions tracked by category and quantity
-- System subtracts contributions from catering needs
-- Avoid over-supply by coordinating similar items
+- Guests can declare what they're bringing from home — all contribution slots are open (no exclusive or unique claims)
+- Any family member can bring any item; multiple contributors for the same item are allowed
+- When a guest claims a slot already taken by others, they see a count-only warning: e.g., "2 people are already bringing wine" — no contributor names shown to guests
+- The organizer sees the full contributor list with names for each item, enabling coordination if needed
+- Contributions tracked by category and quantity; system subtracts contributions from catering needs
 
 ### BR-M-006: Quantity Calculation
 - Automatic calculation based on:
@@ -140,6 +144,20 @@ CANCELLED
 - Total catering cost calculated from selected items × quantities
 - Guest contributions can offset costs (optional tracking)
 - Show both confirmed cost and with-buffer cost
+
+### BR-M-009: Automatic Catering Lock at RSVP Deadline
+- When the event RSVP deadline passes, all meals automatically transition to FINALIZED status
+- At the moment of lock: the current confirmed quantity calculations are frozen into lockedQuantitiesSnapshot
+- The locked snapshot is immutable — it represents what the organizer committed to order
+- Post-lock RSVP changes (LATE_RESPONSE) are tracked but do not modify the snapshot
+- cateringLockedAt is set to the RSVP deadline timestamp
+
+### BR-M-010: Shopping List Export
+- The organizer can generate a shopping list / order summary from the lockedQuantitiesSnapshot
+- Format: per category and item, showing locked quantity, guest contributions, and net order amount
+- Example row: "Salmon fillet — locked: 6 kg, contributions: 0 kg, order: 6 kg — €180"
+- Export available as printable/shareable format (PDF or similar)
+- The organizer places the actual catering order manually (no system integration with caterers in MVP)
 
 ## Relationships
 
@@ -313,6 +331,30 @@ CANCELLED
     "costPerPerson": 16.07,
     "orderPlaced": true,
     "shoppingListGenerated": true
+  }
+}
+```
+
+### CateringOrderLocked
+```json
+{
+  "eventType": "CateringOrderLocked",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-29T00:00:01Z",
+  "data": {
+    "mealId": "uuid",
+    "eventId": "uuid",
+    "lockedAt": "2024-06-29T00:00:01Z",
+    "triggeredBy": "RsvpDeadlinePassed",
+    "confirmedAttendees": 28,
+    "bufferAttendees": 31,
+    "lockedQuantitiesSnapshot": {
+      "protein_kg": 7.0,
+      "carbs_kg": 4.2,
+      "vegetables_kg": 4.5,
+      "desserts_units": 30,
+      "wine_bottles": 12
+    }
   }
 }
 ```
@@ -501,6 +543,8 @@ CREATE TABLE meals (
   portion_standards JSONB NOT NULL,
   dietary_accommodations JSONB NOT NULL DEFAULT '{}',
   notes TEXT,
+  catering_locked_at TIMESTAMP,
+  locked_quantities_snapshot JSONB,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT valid_meal_type CHECK (meal_type IN (

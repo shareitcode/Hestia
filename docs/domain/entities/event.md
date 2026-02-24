@@ -22,6 +22,8 @@ The Event entity represents a cousinade (family reunion) gathering. It serves as
 | budget | Decimal | No | null | >= 0 | Total event budget |
 | maxAttendees | Integer | No | null | > 0 | Maximum capacity (if any) |
 | reminderSchedule | JSON | No | Default schedule | Valid schedule | Automatic reminder configuration |
+| lateRsvpWindowDays | Integer | No | 7 | 1–30 | Days before event start that NO_RESPONSE guests can still submit a late RSVP |
+| ageTierConfig | JSON | No | See defaults | Valid schema | Age tier thresholds and cost percentages for meal planning and cost splitting |
 
 ## States/Lifecycle
 
@@ -61,7 +63,8 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 ### BR-E-003: RSVP Deadline Management
 - RSVP deadline must be at least 1 day before event start
 - Recommended: 7-14 days before event
-- Automatic status updates occur at deadline
+- Automatic status updates occur at deadline: PENDING → NO_RESPONSE, catering quantities locked
+- After the deadline, existing RSVPs are locked — NO_RESPONSE guests can still submit a limited LATE_RESPONSE within the lateRsvpWindowDays window
 
 ### BR-E-004: Organizer Requirements
 - Event must have at least one organizer
@@ -77,6 +80,22 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Reminders sent at: 2 weeks before, 1 week before, 3 days before deadline
 - Organizer can customize reminder timing
 - Minimum 1 day between reminders
+
+### BR-E-007: Age Tier Configuration
+- ageTierConfig defines three age tiers used for meal quantity and cost calculation
+- Defaults: free (< 6 years), child (6–11 years, 50% adult rate), adult (12+ years, 100%)
+- Organizer can override all thresholds and the child percentage per event
+- Attendee ages are captured at RSVP time and used throughout planning and cost calculations
+
+### BR-E-008: Catering Auto-Lock at RSVP Deadline
+- When the RSVP deadline passes, catering quantities for all meals are automatically locked (status → FINALIZED)
+- A locked quantities snapshot is stored per meal — this is the baseline for the shopping list and cost calculations
+- No manual trigger required; the lock is a side effect of the deadline event
+
+### BR-E-009: Guest List Import from Previous Event
+- When creating a new event, the organizer can import the attendee list from a previous event as a starting point
+- The imported list is a suggestion only — imported attendees are NOT automatically invited
+- Each new event requires a fresh invitation cycle (organizer reviews and sends new invitations)
 
 ## Relationships
 
@@ -241,6 +260,21 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 }
 ```
 
+### CateringAutoLocked
+```json
+{
+  "eventType": "CateringAutoLocked",
+  "aggregateId": "uuid",
+  "timestamp": "2024-06-29T00:00:01Z",
+  "data": {
+    "eventId": "uuid",
+    "triggeredBy": "RsvpDeadlinePassed",
+    "mealsLocked": 5,
+    "lockedAt": "2024-06-29T00:00:01Z"
+  }
+}
+```
+
 ### EventCancelled
 ```json
 {
@@ -281,9 +315,29 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
       { "daysBeforeDeadline": 7, "time": "09:00" },
       { "daysBeforeDeadline": 3, "time": "09:00" }
     ]
+  },
+  "lateRsvpWindowDays": 7,
+  "ageTierConfig": {
+    "freeTierMaxAge": 5,
+    "childTierMaxAge": 11,
+    "childCostPercentage": 50
   }
 }
 ```
+
+### Age Tier Config (Default JSON)
+```json
+{
+  "freeTierMaxAge": 5,
+  "childTierMaxAge": 11,
+  "childCostPercentage": 50
+}
+```
+- **freeTierMaxAge**: guests aged ≤ this value are free (0% food cost, 0% alcohol cost) — default: under 6 (i.e., 0–5)
+- **childTierMaxAge**: guests aged ≤ this value and > freeTierMaxAge are at child rate — default: 6–11 (i.e., 6–11)
+- **childCostPercentage**: percentage of adult rate applied to child tier — default: 50%
+- Guests aged > childTierMaxAge are adult rate (100%)
+- All thresholds are organizer-configurable per event
 
 ### Minimal Event (Draft)
 ```json
@@ -321,7 +375,10 @@ CREATE TABLE events (
   budget DECIMAL(10,2),
   max_attendees INTEGER,
   reminder_schedule JSONB,
+  late_rsvp_window_days INTEGER NOT NULL DEFAULT 7,
+  age_tier_config JSONB NOT NULL DEFAULT '{"freeTierMaxAge":5,"childTierMaxAge":11,"childCostPercentage":50}',
   CONSTRAINT valid_dates CHECK (end_date >= start_date),
+  CONSTRAINT valid_late_rsvp_window CHECK (late_rsvp_window_days BETWEEN 1 AND 30),
   CONSTRAINT valid_deadline CHECK (rsvp_deadline < start_date),
   CONSTRAINT valid_budget CHECK (budget IS NULL OR budget >= 0),
   CONSTRAINT valid_capacity CHECK (max_attendees IS NULL OR max_attendees > 0),

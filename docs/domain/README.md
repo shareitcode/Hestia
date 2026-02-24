@@ -57,7 +57,7 @@ A user with permissions to create events, send invitations, manage accommodation
 A registered user who receives invitations and can RSVP for themselves and their guests.
 
 **Guest**  
-A person brought by a family member (partner, children, friends) who doesn't have their own account.
+A person brought by a family member (partner, children, friends). Can be invited directly (receives system email and submits own RSVP) or added via proxy (host family member submits RSVP on their behalf). See [Guest entity](./entities/guest.md).
 
 **RSVP Deadline**  
 The date/time by which guests must respond. After this, "Pending" becomes "No Response".
@@ -68,8 +68,11 @@ Guests with "Accepted" or "Late Response" status - definitely coming.
 **Buffer Attendance**  
 Guests with "No Response" status - might come (included in planning scenarios).
 
-**Dual-Scenario Planning**  
-Planning approach showing both "Confirmed only" and "With buffer" numbers for accommodation, food, and costs.
+**Catering Lock**  
+When the RSVP deadline passes, meal catering quantities are automatically frozen into a snapshot. This locked snapshot is the basis for the shopping list and cost calculations. Post-lock RSVP changes (LATE_RESPONSE) are tracked but do not modify the snapshot.
+
+**Late RSVP Window**  
+A configurable window of days before the event start date during which NO_RESPONSE guests can still submit a limited first-time RSVP (attendance + contributions only, no menu selection).
 
 **Sleeping Spot**  
 A specific bed, sofa bed, or air mattress where someone can sleep.
@@ -88,17 +91,19 @@ Food or drinks that a guest brings from home to share at the event.
 docs/domain/
 ├── README.md (this file)
 ├── entities/
+│   ├── application-settings.md
 │   ├── event.md
-│   ├── user.md
+│   ├── expense.md
+│   ├── guest.md
 │   ├── invitation.md
-│   ├── rsvp.md
 │   ├── accommodation.md
 │   ├── meal.md
-│   └── expense.md
+│   ├── rsvp.md
+│   └── user.md
 ├── value-objects.md
 ├── enums.md
-├── business-rules.md
-└── relationships.md
+├── event-storming-workshop.md
+└── business-rules.md
 ```
 
 ---
@@ -229,6 +234,6 @@ This domain model will evolve as we:
 - Get feedback from actual usage
 - Identify missing concepts or relationships
 
-**Version**: 1.0  
-**Last Updated**: 2026-02-19  
-**Status**: Initial Draft → Ready for Event Storming
+**Version**: 1.1  
+**Last Updated**: 2026-02-24  
+**Status**: Domain model updated — all event storming hot spots resolved

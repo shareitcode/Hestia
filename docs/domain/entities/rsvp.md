@@ -45,17 +45,16 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - **ACCEPTED**: Confirmed attendance (before deadline)
 - **DECLINED**: Confirmed not attending
 - **NO_RESPONSE**: Past deadline without response (auto-created)
-- **LATE_RESPONSE**: Responded after deadline (ACCEPTED or DECLINED)
+- **LATE_RESPONSE**: First-time RSVP submitted by a NO_RESPONSE guest after the deadline and within the organizer-configured late RSVP window — limited scope: attendance (coming / not coming) and food contributions only; cannot select from the catering menu (menu choices are locked at the deadline)
 - **CONFIRMED**: Final confirmation closer to event (optional state)
 
 ### State Transitions
 - PENDING → ACCEPTED: User confirms attendance before deadline
 - PENDING → DECLINED: User declines before deadline
 - PENDING → NO_RESPONSE: Automatic at deadline if no response
-- NO_RESPONSE → LATE_RESPONSE: User responds after deadline
-- ACCEPTED → DECLINED: User changes mind (any time)
-- DECLINED → ACCEPTED/LATE_RESPONSE: User changes mind
+- NO_RESPONSE → LATE_RESPONSE: NO_RESPONSE guest submits first-time RSVP after deadline, within late RSVP window
 - ACCEPTED → CONFIRMED: Final confirmation (1 week before event)
+- **All other transitions are blocked after the RSVP deadline** — submitted RSVPs (ACCEPTED, DECLINED) are locked once the deadline passes
 
 ## Business Rules
 
@@ -78,9 +77,9 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 
 ### BR-R-004: Late Response Handling
 - isLateResponse = true if submittedAt > event.rsvpDeadline
-- Late responses still valid and welcome
-- Status changes to LATE_RESPONSE for late acceptances
-- No penalty or restriction for late responses
+- LATE_RESPONSE applies exclusively to guests who had NO_RESPONSE before the deadline — it is a first-time submission, not a modification
+- Late responses are accepted within the organizer-configured late RSVP window (see event.lateRsvpWindowDays)
+- LATE_RESPONSE RSVPs are limited in scope: only attendance (coming / not coming) and food contributions can be submitted — catering menu choices are not available
 
 ### BR-R-005: NO_RESPONSE Buffer Planning
 - NO_RESPONSE RSVPs included in buffer calculations
@@ -90,7 +89,9 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   - With buffer (Confirmed + NO_RESPONSE)
 
 ### BR-R-006: RSVP Modification Tracking
-- Users can update RSVP anytime
+- Users can update their RSVP only before the RSVP deadline
+- After the deadline, submitted RSVPs (ACCEPTED, DECLINED) are locked — the form is disabled with a clear explanatory message
+- Nobody (including the organizer) can unlock a submitted RSVP after the deadline
 - Track modificationCount for audit
 - Store modifiedAt timestamp
 - Notify organizer of significant changes (status, guest count)
@@ -106,6 +107,17 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Different portion sizes for meal planning
 - Children typically 50-70% of adult portions
 - Age threshold: < 12 years = child
+
+### BR-R-009: Late RSVP Scope Restriction
+- LATE_RESPONSE RSVPs can only set: attendance status (attending / not attending) and food contributions
+- mealPreferences (catering menu choices) are not available on a LATE_RESPONSE — this field remains empty (`{}`)
+- Dietary restrictions can be provided (important for planning)
+- All other fields follow the same rules as a normal RSVP
+
+### BR-R-010: Late RSVP Window
+- The late RSVP window is a configurable number of days before the event start date (set by organizer on event, see event.lateRsvpWindowDays)
+- After the window closes, even NO_RESPONSE guests can no longer submit a RSVP — the system shows: "The RSVP period has closed"
+- Example: if lateRsvpWindowDays = 7 and event starts July 12, late RSVPs are accepted until July 5
 
 ## Relationships
 
@@ -281,7 +293,9 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
     "eventId": "uuid",
     "status": "LATE_RESPONSE",
     "daysAfterDeadline": 3,
-    "totalAttendees": 2
+    "totalAttendees": 2,
+    "menuSelectionAllowed": false,
+    "daysBeforeEventStart": 10
   }
 }
 ```
@@ -405,16 +419,10 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "modifiedAt": null,
   "modificationCount": 0,
   "isLateResponse": true,
+  "_note": "mealPreferences is always empty for LATE_RESPONSE — menu selection is locked at RSVP deadline",
   "childrenCount": 0,
   "adultsCount": 2,
-  "mealPreferences": {
-    "friday_dinner": false,
-    "saturday_breakfast": false,
-    "saturday_lunch": true,
-    "saturday_dinner": true,
-    "sunday_breakfast": true,
-    "sunday_brunch": true
-  },
+  "mealPreferences": {},
   "accommodationNeeded": true,
   "transportationNotes": "Arriving by train",
   "createdAt": "2024-07-02T16:45:00Z",
@@ -492,6 +500,7 @@ CREATE INDEX idx_rsvp_modifications ON rsvp_modifications(rsvp_id);
 - Set submittedAt to deadline timestamp
 - Update invitation status to EXPIRED
 - Send informational notification to user
+- After NO_RESPONSE creation, user can still submit a LATE_RESPONSE within event.lateRsvpWindowDays
 
 ### RSVP Modification Tracking
 - Before update, store old values in rsvp_modifications table

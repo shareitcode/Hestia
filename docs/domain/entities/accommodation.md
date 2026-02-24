@@ -79,7 +79,7 @@ RESERVED    BLOCKED (maintenance/unavailable)
 - Single beds: typically capacity = 1
 - Double/Queen/King: typically capacity = 2
 - Can be adjusted for special cases (kids sharing)
-- Cannot exceed physical bed capacity
+- **Hard capacity limit**: the system enforces maximum beds per house/room — overbooking is never allowed under any circumstance; no overbooking mode exists
 
 ### BR-A-003: Night-by-Night Booking
 - Bookings are per night, not per event
@@ -88,10 +88,11 @@ RESERVED    BLOCKED (maintenance/unavailable)
 - Enables flexible arrival/departure scheduling
 
 ### BR-A-004: Booking Mode Rules
-- **OPEN**: Anyone can book available spots
-- **ASSIGNED**: Only assignedToUserId can use this bed
-- **HYBRID**: Assigned user has priority, others can request
+- **OPEN**: Self-service — family members and their guests can browse and select available spots themselves
+- **ASSIGNED**: Pre-assigned by organizer — only the assignedToUserId can use this bed; family members cannot self-select
+- **HYBRID**: Either the organizer assigns or the family member/guest self-selects — both can act on the accommodation
 - Organizer can change mode anytime
+- Regardless of mode, the hard capacity limit (BR-A-002) is always enforced
 
 ### BR-A-005: Priority Booking
 - assignmentPriority used when conflicts arise
@@ -110,6 +111,11 @@ RESERVED    BLOCKED (maintenance/unavailable)
   - Confirmed bookings only (ACCEPTED + LATE_RESPONSE)
   - With buffer (Confirmed + NO_RESPONSE estimated needs)
 - Helps organizer plan for "might show up" guests
+
+### BR-A-008: Past Assignment Reference (Multi-Event)
+- When the organizer is assigning beds for a new event, the system shows a reference hint per family member: "Last event: [House Name], [Room Name]"
+- This is informational only — no bed is auto-booked based on past assignments
+- Past assignment hints help the organizer recreate familiar arrangements without forcing them
 
 ## Relationships
 
@@ -260,6 +266,22 @@ RESERVED    BLOCKED (maintenance/unavailable)
     "nights": ["2024-07-12"],
     "reason": "Changed arrival date",
     "accommodationNowAvailable": true
+  }
+}
+```
+
+### AccommodationCapacityEnforced
+```json
+{
+  "eventType": "AccommodationCapacityEnforced",
+  "aggregateId": "uuid",
+  "timestamp": "2024-03-01T10:30:00Z",
+  "data": {
+    "accommodationId": "uuid",
+    "requestedBy": "user-uuid",
+    "rejectionReason": "capacity_full",
+    "currentOccupancy": 2,
+    "maxCapacity": 2
   }
 }
 ```

@@ -21,7 +21,7 @@ The User entity represents a person who can participate in cousinade events, eit
 | allergens | String[] | No | [] | Max 20 items | Known allergens |
 | accessibilityNeeds | String | No | null | Max 500 chars | Special accessibility requirements |
 | preferredLanguage | String | No | 'en' | ISO 639-1 code | UI language preference |
-| notificationPreferences | JSON | No | Default prefs | Valid schema | Notification settings |
+| notificationPreferences | JSON | No | Default prefs | Valid schema | Notification settings — includes reminder opt-out flag; see BR-U-009 |
 | createdAt | DateTime | Yes | Current time | - | Account creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
 | lastLoginAt | DateTime | No | null | - | Last successful login |
@@ -77,6 +77,7 @@ PENDING → ACTIVE → INACTIVE
 - Minimum for RSVP: firstName, lastName, email (verified)
 - Recommended: phone, dateOfBirth, dietary restrictions
 - Complete profile increases organizer's ability to plan
+- Profile-level dietaryRestrictions and allergens are **pre-filled** in the RSVP form for each new event — the user must explicitly review and confirm (or update) them before submitting their RSVP
 
 ### BR-U-006: Data Privacy
 - Users can view/export their personal data (GDPR)
@@ -85,8 +86,22 @@ PENDING → ACTIVE → INACTIVE
 
 ### BR-U-007: Guest Management
 - Family members can invite guests (partners, children, friends)
-- Guests linked to inviting family member
+- Guests are linked to the inviting family member (host)
 - Guest access limited to events they're invited to
+- Two invitation modes: **Direct** (guest has email, receives system invitation, submits own RSVP) or **Proxy** (host family member submits RSVP on guest's behalf)
+- See [Guest entity](./guest.md) for full guest model
+
+### BR-U-008: Dietary Restrictions Pre-fill
+- dietaryRestrictions and allergens are stored at the user profile level
+- When a user opens an RSVP form for a new event, these fields are pre-populated from their profile
+- The user must explicitly confirm or modify the values before submitting — there is no silent carry-over
+- This ensures up-to-date dietary information for each event without requiring users to re-enter from scratch
+
+### BR-U-009: Reminder Notification Opt-Out
+- Users can opt out of automated reminders by setting notificationPreferences.email.reminders = false (or equivalent per channel)
+- The opt-out is respected by the reminder system for automated scheduled reminders
+- The organizer can override the opt-out for urgent communications (one-time override, not a permanent change to the user's preference)
+- Users can always update their notification preferences from their profile settings
 
 ## Relationships
 
