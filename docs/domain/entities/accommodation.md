@@ -117,6 +117,13 @@ RESERVED    BLOCKED (maintenance/unavailable)
 - This is informational only — no bed is auto-booked based on past assignments
 - Past assignment hints help the organizer recreate familiar arrangements without forcing them
 
+### BR-A-009: Host and Organizer Notification on Booking/Cancellation
+- When any bed booking is created (BedReserved), both the house host (`houses.host_user_id`) and the event organizer (`events.organizer_id`) are notified
+- When any bed booking is cancelled (BookingCancelled), both the house host and the organizer are notified
+- Applies to all booking modes (OPEN, ASSIGNED, HYBRID) — including organizer-assigned bookings
+- Notification channels: in-app notification AND email (both always sent)
+- Notification content (identical for host and organizer): guest name, bed details (room name + bed type), house name, list of nights booked/cancelled
+
 ## Relationships
 
 ### Many-to-One
@@ -298,6 +305,50 @@ RESERVED    BLOCKED (maintenance/unavailable)
     "assignedBy": "organizer-uuid",
     "priority": 1,
     "reason": "Accessibility needs"
+  }
+}
+```
+
+### HostNotifiedOfBooking
+```json
+{
+  "eventType": "HostNotifiedOfBooking",
+  "aggregateId": "uuid",
+  "timestamp": "2024-02-22T14:31:00Z",
+  "data": {
+    "bookingId": "uuid",
+    "accommodationId": "uuid",
+    "houseId": "uuid",
+    "houseName": "Uncle Pierre's House",
+    "roomName": "Master Bedroom",
+    "bedType": "QUEEN_BED",
+    "guestUserId": "uuid",
+    "guestName": "Marie Dupont",
+    "nights": ["2024-07-12", "2024-07-13"],
+    "notifiedUserIds": ["host-uuid", "organizer-uuid"],
+    "channels": ["IN_APP", "EMAIL"]
+  }
+}
+```
+
+### HostNotifiedOfCancellation
+```json
+{
+  "eventType": "HostNotifiedOfCancellation",
+  "aggregateId": "uuid",
+  "timestamp": "2024-03-15T09:01:00Z",
+  "data": {
+    "bookingId": "uuid",
+    "accommodationId": "uuid",
+    "houseId": "uuid",
+    "houseName": "Uncle Pierre's House",
+    "roomName": "Master Bedroom",
+    "bedType": "QUEEN_BED",
+    "guestUserId": "uuid",
+    "guestName": "Marie Dupont",
+    "cancelledNights": ["2024-07-12"],
+    "notifiedUserIds": ["host-uuid", "organizer-uuid"],
+    "channels": ["IN_APP", "EMAIL"]
   }
 }
 ```
@@ -538,7 +589,7 @@ ORDER BY ab.night_date, a.id;
 4. System validates: capacity, availability, conflicts
 5. Creates booking record(s) (one per night)
 6. Updates availability status
-7. Sends confirmation notification
+7. Sends confirmation notification to booker; notifies house host and organizer (in-app + email, full details per BR-A-009)
 8. Allows modifications/cancellations anytime
 
 ### Buffer Scenario Planning

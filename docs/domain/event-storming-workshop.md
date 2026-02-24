@@ -70,6 +70,8 @@
 - **NightStaySpecified** - Guest indicated which nights they're staying
 - **AccommodationCapacityReached** - A house/room is fully booked
 - **OverflowAlertTriggered** - More guests than available beds
+- **HostNotifiedOfBooking** - House host and organizer were notified of a new bed booking (in-app + email, full details)
+- **HostNotifiedOfCancellation** - House host and organizer were notified of a bed booking cancellation (in-app + email, full details)
 
 ### Meal Planning Context
 - **MealScheduleCreated** - Organizer defined meal schedule
@@ -156,6 +158,8 @@
 - ReleaseBed
 - SpecifyNightStay
 - SetRoomPriority
+- NotifyHostAndOrganizerOfBooking
+- NotifyHostAndOrganizerOfCancellation
 
 ### Meal Planning Commands
 - CreateMealSchedule
@@ -314,6 +318,20 @@
 4. **Capacity Alert Policy**
    - **When**: BedReserved (and capacity reaches threshold)
    - **Then**: TriggerAccommodationCapacityAlert
+
+16. **Bed Booking Notification Policy**
+    - **When**: BedReserved (any booking mode: OPEN, ASSIGNED, HYBRID)
+    - **Then**: NotifyHostAndOrganizerOfBooking
+    - **Recipients**: house host (`houses.host_user_id`) + event organizer (`events.organizer_id`)
+    - **Channels**: in-app notification + email
+    - **Content**: full details — guest name, bed (room name + bed type), house name, nights booked
+
+17. **Bed Cancellation Notification Policy**
+    - **When**: BedReleased / BookingCancelled (any booking mode)
+    - **Then**: NotifyHostAndOrganizerOfCancellation
+    - **Recipients**: house host (`houses.host_user_id`) + event organizer (`events.organizer_id`)
+    - **Channels**: in-app notification + email
+    - **Content**: full details — guest name, bed (room name + bed type), house name, nights cancelled
 
 5. **Duplicate Detection Policy**
    - **When**: GuestContributionDeclared
@@ -761,5 +779,5 @@ Based on the event storm, we identify these potential bounded contexts:
 
 ---
 
-*Workshop Document Version 1.1*  
-*Last Updated: 2026-02-24*
+*Workshop Document Version 1.2*  
+*Last Updated: 2026-02-25*
