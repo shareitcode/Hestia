@@ -604,13 +604,13 @@
 - **No ad-hoc override**: only the automated reminder schedule applies — the organizer cannot send manual one-off reminders outside the schedule
 **Impact**: Application settings aggregate stores global reminder cap; User aggregate stores notification opt-out preference; ReminderService respects opt-out but accepts organizer-flagged urgent override
 
-#### 🔴 HS-12: Mobile Offline Support
+#### ✅ HS-12: Mobile Offline Support (RESOLVED)
 **Issue**: Family members in rural areas or traveling  
-**Questions**:
-- Must work offline?
-- Sync strategy when back online?
-- Conflict resolution for offline changes?
-**Impact**: Architecture and technology choices
+**Resolution**:
+- **Offline support is out of scope**: the application requires an active internet connection at all times
+- No offline mode, no local data caching strategy, no sync mechanism, no conflict resolution needed
+- Users without connectivity will see standard network error states
+**Impact**: No offline architecture required; standard online-only web/mobile app approach applies
 
 ---
 
@@ -723,18 +723,13 @@ Based on the event storm, we identify these potential bounded contexts:
 
 ### Immediate Actions:
 1. ✅ Map domain events and aggregates
-2. ⬜ Validate hot spots with stakeholders
+2. ✅ Resolve all hot spots (HS-1 through HS-12)
 3. ⬜ Define aggregate boundaries more precisely
 4. ⬜ Design entity schemas based on aggregates
-5. ⬜ Prototype dual scenario calculation approach (HS-2)
-6. ⬜ Research food portion standards (HS-4)
+5. ⬜ Write user stories for remaining epics (Epic 1, 2, 4, 5, 6)
 
 ### Open Questions for Stakeholders:
-1. **Buffer Strategy** (HS-1): Always show buffer or make it toggleable?
-2. **Food Standards** (HS-4): What portion sizes do we use as defaults?
-3. **Guest Identity** (HS-6): Should guests have accounts?
-4. **Cost Splitting** (HS-9): What splitting methods are needed?
-5. **Offline Support** (HS-12): Is offline mobile support required?
+*All hot spots resolved — no open questions remain.*
 
 ### Domain Refinement:
 1. Detail invariants for each aggregate
@@ -743,11 +738,12 @@ Based on the event storm, we identify these potential bounded contexts:
 4. Design anti-corruption layers for external systems
 5. Define ubiquitous language glossary
 
-### Technical Decisions:
-1. Event sourcing vs. state-based for RSVP/Accommodation?
-2. CQRS for read models?
-3. Eventual consistency acceptable where?
-4. Saga pattern for multi-context workflows?
+### Technical Decisions (informed by hot spot resolutions):
+- **Offline support**: out of scope — standard online-only app (HS-12)
+- **Catering lock**: automatic at RSVP deadline; quantities frozen as snapshot (HS-8)
+- **Contribution concurrency**: optimistic concurrency — all slots open, count-only warnings (HS-10)
+- **CQRS read models**: dual-scenario projections required (HS-1, HS-2)
+- **RSVP immutability**: submitted RSVPs locked at deadline; LATE_RESPONSE for first-time post-deadline only (HS-5)
 
 ---
 
@@ -765,5 +761,5 @@ Based on the event storm, we identify these potential bounded contexts:
 
 ---
 
-*Workshop Document Version 1.0*  
-*Last Updated: 2026-02-20*
+*Workshop Document Version 1.1*  
+*Last Updated: 2026-02-24*
