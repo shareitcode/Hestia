@@ -586,13 +586,14 @@
   - Total bill: food bill + alcohol bill
 **Impact**: Expense aggregate must separate alcohol from food; Event must store age tier config; attendee age captured at RSVP time
 
-#### 🔴 HS-10: Contribution Coordination Race Condition
+#### ✅ HS-10: Contribution Coordination Race Condition (RESOLVED)
 **Issue**: Multiple people might declare same contribution simultaneously  
-**Questions**:
-- Real-time duplicate detection?
-- "Claim" system for popular items?
-- Allow duplicates with warning?
-**Impact**: Contribution aggregate and UI design
+**Resolution**:
+- **All contributions are open**: any family member can bring any item — there are no exclusive or unique slots; no first-come-first-served locking
+- **Duplicates are allowed with a count warning**: when a guest claims a slot already taken, they see a friendly message showing the count only — e.g., "2 people are already bringing wine" — no contributor names exposed to other guests
+- **Organizer full visibility**: the organizer sees the full contributor list with names for each contribution slot, enabling coordination if needed
+- **No complex locking required**: optimistic concurrency is sufficient — contribution declarations are low-frequency events in a family context
+**Impact**: Contribution aggregate stores contributor list per slot; UI shows count-only warning to guests on duplicate claim; organizer view exposes full contributor names; no claim reservation or distributed lock needed
 
 #### 🔴 HS-11: Reminder Fatigue
 **Issue**: Too many reminders annoy family members  
