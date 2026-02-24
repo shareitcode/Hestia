@@ -1,0 +1,21 @@
+- name: Home
+  href: index.md
+
+- name: Domain Model
+  href: domain/
+  homepage: domain/README.md
+
+- name: User Stories
+  href: user-stories/
+  homepage: user-stories/README.md
+
+- name: Specifications
+  href: specifications/hestia-specification.md
+
+- name: Architecture
+  href: architecture/
+  homepage: architecture/index.md
+
+- name: API Reference
+  href: api/
+  homepage: api/index.md

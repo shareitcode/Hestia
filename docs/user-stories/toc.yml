@@ -1,0 +1,20 @@
+- name: Overview
+  href: README.md
+
+- name: Epic 01 — User Management
+  href: epic-01-user-management.md
+
+- name: Epic 02 — Event Management
+  href: epic-02-event-management.md
+
+- name: Epic 03 — RSVP & Attendance
+  href: epic-03-rsvp-attendance.md
+
+- name: Epic 04 — Accommodation
+  href: epic-04-accommodation.md
+
+- name: Epic 05 — Food & Meal Planning
+  href: epic-05-food-meal-planning.md
+
+- name: Epic 06 — Cost Management
+  href: epic-06-cost-management.md

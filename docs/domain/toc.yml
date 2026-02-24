@@ -1,0 +1,32 @@
+- name: Overview
+  href: README.md
+
+- name: Event Storming Workshop
+  href: event-storming-workshop.md
+
+- name: Entities
+  items:
+    - name: User
+      href: entities/user.md
+    - name: Event
+      href: entities/event.md
+    - name: Invitation
+      href: entities/invitation.md
+    - name: RSVP
+      href: entities/rsvp.md
+    - name: Guest
+      href: entities/guest.md
+    - name: Accommodation
+      href: entities/accommodation.md
+    - name: Meal
+      href: entities/meal.md
+    - name: Expense
+      href: entities/expense.md
+    - name: Application Settings
+      href: entities/application-settings.md
+
+- name: Value Objects
+  href: value-objects.md
+
+- name: Enumerations
+  href: enums.md

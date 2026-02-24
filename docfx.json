@@ -1,0 +1,49 @@
+{
+  "metadata": [
+    {
+      "_comment": "Future .NET API documentation — uncomment when source projects exist",
+      "src": [
+        {
+          "files": ["src/**/*.csproj"],
+          "src": "."
+        }
+      ],
+      "dest": "api",
+      "disableGitFeatures": false,
+      "disableDefaultFilter": false,
+      "allowCompilationErrors": true
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": ["**.md", "**.yml"],
+        "src": "docs",
+        "dest": "."
+      },
+      {
+        "files": ["api/**.yml", "api/index.md"],
+        "dest": "api"
+      }
+    ],
+    "resource": [
+      {
+        "files": ["assets/**"]
+      }
+    ],
+    "output": "_site",
+    "template": ["default", "modern"],
+    "globalMetadata": {
+      "_appName": "Hestia",
+      "_appTitle": "Hestia — Family Reunion Management",
+      "_enableSearch": true,
+      "_appFooter": "Hestia — Rassemblez votre famille 🔥",
+      "_enableNewTab": true
+    },
+    "fileMetadata": {
+      "_disableContribution": {
+        "api/**.md": true
+      }
+    }
+  }
+}

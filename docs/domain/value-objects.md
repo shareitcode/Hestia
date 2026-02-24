@@ -345,5 +345,5 @@ Value objects are immutable objects that represent descriptive aspects of the do
 
 ## Related Documentation
 - [Enums](./enums.md) - Enumeration types used in value objects
-- [Entities](./entities/) - Domain entities that use these value objects
-- [Business Rules](./business-rules.md) - Rules involving value objects
+- [Entities](./README.md) - Domain entities that use these value objects
+- [Event Storming Workshop](./event-storming-workshop.md) - Business rules involving value objects

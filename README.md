@@ -59,6 +59,18 @@ Hestia/
 - API Documentation (Coming soon)
 - Design System (Coming soon)
 
+### Building the Documentation Site
+
+Hestia uses [DocFX](https://dotnet.github.io/docfx/) to render all documentation as a browsable website.
+
+```bash
+# Build the site (output → _site/)
+DOTNET_ROOT=$(dirname $(which dotnet)) docfx build docfx.json
+
+# Build + serve locally at http://localhost:8080
+DOTNET_ROOT=$(dirname $(which dotnet)) docfx docfx.json --serve
+```
+
 ## 🛠️ Technology Stack
 
 To be decided - See open questions in specification document.

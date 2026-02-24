@@ -29,6 +29,10 @@ build/
 __pycache__/
 *.class
 
+# DocFX
+_site/
+obj/
+
 # Logs
 logs/
 *.log
