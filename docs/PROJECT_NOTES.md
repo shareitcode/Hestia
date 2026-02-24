@@ -38,11 +38,6 @@
 - [ ] Define API structure
 - [ ] Set up development environment
 
-## Contribution Guidelines
-
-### Git Commits
-- **Do not add `Co-authored-by` trailers** (e.g. Copilot or any AI assistant) to commit messages — keep commit history clean and author-only.
-
 ---
 
 *Notes created: 2026-02-18*
