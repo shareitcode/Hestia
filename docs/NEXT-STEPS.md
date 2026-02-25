@@ -1,6 +1,6 @@
 # Hestia — Next Steps
 
-> Last updated: 2026-02-24  
+> Last updated: 2026-02-25  
 > **Read this first** when coming back to work on Hestia.
 
 ---
@@ -15,6 +15,7 @@ The project is in the **planning phase** — no source code yet. All domain work
 | Domain Model | ✅ Complete — 9 entities, value objects, enums |
 | User Stories | ✅ Complete — 42 stories / 139 pts across 6 epics |
 | GitHub Spec Kit | ✅ Initialized (v0.1.6) — constitution written |
+| Hestia Copilot Agents | ✅ Created — event-storming, user-stories, domain-model agents + prompts |
 | DocFX doc site | ✅ Running — `docfx docfx.json --serve` |
 | Tech Stack | ❌ Not decided — **this is the first blocker** |
 | Architecture | ❌ Not started |
@@ -39,22 +40,17 @@ Once decided → update `.specify/memory/constitution.md` with the technology co
 
 ## 📋 Next Tasks (in order)
 
-### 1. 🔴 Refine `.github/` — Copilot CLI guidelines and custom agents
-The `.github/` folder needs to be expanded into a proper Copilot workspace with fine-grained instructions and dedicated agents. Cover:
-- **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns) once tech stack is decided; add architecture conventions (layering, dependency rules, folder structure per layer)
-- **Git conventions** — conventional commits, branch naming (`NNN-short-description`), PR rules, no Co-authored-by trailer
-- **Custom agent: Event Storming** — a dedicated agent that knows the workshop format, hot spot resolution process, domain event naming conventions, and always asks the user (as business expert) before recording decisions
-- **Custom agent: User Stories** — a dedicated agent that knows the Hestia story format, INVEST criteria, acceptance scenario structure, and cross-checks against the domain model and constitution before writing
-- **Custom agent: Domain Model** — agent that enforces BR/VR naming, entity file structure, and validates business rules against the event storming workshop
-- **Prompts** — add custom prompts for common tasks (new entity, new story, new feature spec, domain decision)
+### 1. ✅ Refine `.github/` — Copilot CLI guidelines and custom agents
+The `.github/` folder has been expanded with Hestia-specific agents and prompts. Remaining item once tech stack is decided:
+- **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns); add architecture conventions (layering, dependency rules, folder structure per layer)
 
-Files to create/update:
-- `.github/copilot-instructions.md` (update with conventions once stack known)
-- `.github/agents/hestia.event-storming.agent.md`
-- `.github/agents/hestia.user-stories.agent.md`
-- `.github/agents/hestia.domain-model.agent.md`
-- `.github/prompts/hestia.new-entity.prompt.md`
-- `.github/prompts/hestia.new-story.prompt.md`
+Files created:
+- ✅ `.github/agents/hestia.event-storming.agent.md`
+- ✅ `.github/agents/hestia.user-stories.agent.md`
+- ✅ `.github/agents/hestia.domain-model.agent.md`
+- ✅ `.github/prompts/hestia.new-entity.prompt.md`
+- ✅ `.github/prompts/hestia.new-story.prompt.md`
+- ⏳ `.github/copilot-instructions.md` — update with code/architecture conventions once tech stack is decided
 
 ### 2. Fix `docfx` CLI — make it runnable directly in terminal
 Currently requires `DOTNET_ROOT=$(dirname $(which dotnet)) ~/.dotnet/tools/docfx ...` which is not ergonomic.  
