@@ -15,7 +15,7 @@ The project is in the **planning phase** — no source code yet. All domain work
 | Domain Model | ✅ Complete — 9 entities, value objects, enums |
 | User Stories | ✅ Complete — 42 stories / 139 pts across 6 epics |
 | GitHub Spec Kit | ✅ Initialized (v0.1.6) — constitution written |
-| Hestia Copilot Agents | ✅ Created — event-storming, user-stories, domain-model agents + prompts |
+| Hestia Copilot Agents | 🟡 Partial — custom agents created; conventions not yet defined |
 | DocFX doc site | ✅ Running — `docfx docfx.json --serve` |
 | Tech Stack | ❌ Not decided — **this is the first blocker** |
 | Architecture | ❌ Not started |
@@ -40,17 +40,23 @@ Once decided → update `.specify/memory/constitution.md` with the technology co
 
 ## 📋 Next Tasks (in order)
 
-### 1. ✅ Refine `.github/` — Copilot CLI guidelines and custom agents
-The `.github/` folder has been expanded with Hestia-specific agents and prompts. Remaining item once tech stack is decided:
-- **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns); add architecture conventions (layering, dependency rules, folder structure per layer)
+### 1. 🟡 Refine `.github/` — Copilot CLI guidelines and custom agents
+This task is **partially complete**. The custom agents and prompts were created in the previous session. The remaining sub-tasks below must be **defined together with the user** — do not implement them unilaterally.
 
-Files created:
-- ✅ `.github/agents/hestia.event-storming.agent.md`
-- ✅ `.github/agents/hestia.user-stories.agent.md`
-- ✅ `.github/agents/hestia.domain-model.agent.md`
-- ✅ `.github/prompts/hestia.new-entity.prompt.md`
-- ✅ `.github/prompts/hestia.new-story.prompt.md`
-- ⏳ `.github/copilot-instructions.md` — update with code/architecture conventions once tech stack is decided
+#### ✅ Done
+- `.github/agents/hestia.event-storming.agent.md` — created
+- `.github/agents/hestia.user-stories.agent.md` — created
+- `.github/agents/hestia.domain-model.agent.md` — created
+- `.github/prompts/hestia.new-entity.prompt.md` — created
+- `.github/prompts/hestia.new-story.prompt.md` — created
+
+#### 🔴 Still to do (define with user before writing)
+
+> ⚠️ **Ask the user for input and wait for confirmation before writing any of the items below.**
+
+- **Code conventions** (once tech stack is decided) — naming rules, file structure, patterns; to be added to `.github/copilot-instructions.md`
+- **Architecture conventions** (once tech stack is decided) — layering rules, dependency direction, folder structure per layer; to be added to `.github/copilot-instructions.md`
+- **Git conventions section** — conventional commit types specific to Hestia, branch naming pattern (`NNN-short-description`), PR rules, no `Co-authored-by` trailer; to be added to `.github/copilot-instructions.md`
 
 ### 2. Fix `docfx` CLI — make it runnable directly in terminal
 Currently requires `DOTNET_ROOT=$(dirname $(which dotnet)) ~/.dotnet/tools/docfx ...` which is not ergonomic.  
