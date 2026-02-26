@@ -89,12 +89,18 @@ When working on domain modelling with the user:
 
 ## Git Conventions
 
-From `docs/CONTRIBUTING.md`:
+From `docs/CONTRIBUTING.md` — **trunk-based development**:
 
+- `master` is always releasable; short-lived feature branches, rebased (no merge commits)
+- **Branch naming**: `type/[scope/][story-id/]short-description` — lowercase, hyphens
+  - e.g. `feat/rsvp/E3-02/deadline-lock`, `fix/accommodation/hard-capacity`, `docs/event-storming-hs-12`
+- **Commit format**: `type[(scope)]: short description` — scope optional
+  - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
+  - English, imperative mood: `"add user entity"` not `"added user entity"`
+  - Reference IDs (`E3-02`, `HS-5`) in **footer only**, never in subject line
 - **No `Co-authored-by` trailers** — keep commit history author-only
-- Conventional prefix required: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
-- English, imperative mood: `"add user entity"` not `"added user entity"`
-- Reference IDs when applicable: `docs: resolve HS-3 accommodation overbooking`
+- **Max 20 files per commit** — aim for 10 or fewer; split large changes into focused commits
+- **Releases**: semver tags on `master` — `v1.0.0`
 
 ## Entity File Structure
 

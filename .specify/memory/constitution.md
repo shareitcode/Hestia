@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report
-Version change: (new) → 1.0.0
-Added sections: Core Principles (I–V), Documentation Standards, Domain Workshop Process, Governance
-Templates requiring updates: All templates initialized fresh — no prior version to sync.
+Version change: 1.0.0 → 1.1.0
+Added sections: Git Conventions (branch naming, commit format, merge strategy, releases)
+Templates requiring updates: None — git conventions are new content.
 Deferred TODOs: Technology stack (not yet decided — constraint will be added when stack is chosen).
 -->
 
@@ -46,6 +46,40 @@ These rules are absolute; no role, mode, or edge case overrides them:
 - **Alcohol costs**: always tracked separately; children are never charged for alcohol regardless of settings
 - **LATE_RESPONSE**: applies only to a first-ever post-deadline submission by a NO_RESPONSE guest (limited scope: attendance + contributions only, no menu selection)
 
+## Git Conventions
+
+See full details in `docs/CONTRIBUTING.md`. Summary:
+
+### Workflow
+- **Trunk-based development** — `master` is always releasable
+- Short-lived feature branches; rebased onto `master` (linear history, no merge commits)
+- Direct push to `master` allowed for `docs:` / `chore:` only
+
+### Branch Naming
+Format: `type/[scope/][story-id/]short-description` — always lowercase, hyphens only
+
+```
+feat/rsvp/E3-02/deadline-lock
+fix/accommodation/hard-capacity
+docs/event-storming-hs-12
+chore/docfx-path-fix
+```
+
+### Commit Messages
+Format: `type[(scope)]: short description` — scope is optional
+
+Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
+
+Rules:
+- English, imperative mood
+- Max 72 chars on subject line
+- ❌ **No `Co-authored-by` trailers** — ever
+- Reference IDs (`E3-02`, `HS-5`) in **footer only**, never in subject line
+- **Max 20 files per commit** — aim for 10 or fewer; split large changes into focused commits
+
+### Releases
+Tags on `master` following semver: `v1.0.0`
+
 ## Documentation Standards
 
 - Domain entities: `docs/domain/entities/<entity>.md` (one file per aggregate)
@@ -74,4 +108,4 @@ When conducting event storming or domain refinement sessions:
   - PATCH: clarifications, wording, non-semantic refinements
 - All feature work MUST be validated against this constitution before implementation
 
-**Version**: 1.0.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-02-25
+**Version**: 1.1.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-02-26
