@@ -1,9 +1,11 @@
 <!--
 Sync Impact Report
-Version change: 1.0.0 → 1.1.0
-Added sections: Git Conventions (branch naming, commit format, merge strategy, releases)
-Templates requiring updates: None — git conventions are new content.
-Deferred TODOs: Technology stack (not yet decided — constraint will be added when stack is chosen).
+Version change: 1.1.0 → 1.2.0
+Changed: Git Conventions and Documentation Standards now reference docs/ instead of duplicating content.
+Source of truth for git conventions: docs/CONTRIBUTING.md
+Source of truth for domain model: docs/domain/
+Templates requiring updates: None.
+Deferred TODOs: Technology stack (not yet decided — add to section V when chosen).
 -->
 
 # Hestia Constitution
@@ -29,14 +31,13 @@ Every planning-facing feature MUST display two scenarios simultaneously:
 - **Confirmed**: attendees with status ACCEPTED or LATE_RESPONSE only
 - **With Buffer**: Confirmed + NO_RESPONSE guests (each counted as 1 adult, non-drinker, no unknown guests)
 - No toggle, no default — both columns always visible in accommodation, food, and cost views
-- Buffer assumptions are fixed: NO_RESPONSE → 1 adult, non-drinker; no guests estimated
 
 ### IV. Collaborative Domain Decisions
 Domain decisions MUST be made collaboratively — not unilaterally:
 - Copilot acts as presenter/facilitator; the user (business expert) provides all domain answers
 - Hot spots are resolved one at a time using `ask_user` — never in batch
 - No hot spot is marked ✅ resolved without explicit user confirmation
-- Resolutions are committed immediately (one commit per hot spot, no Co-authored-by trailers)
+- Resolutions are committed immediately (one commit per hot spot)
 
 ### V. Hard Invariants — Never Bypass
 These rules are absolute; no role, mode, or edge case overrides them:
@@ -46,57 +47,44 @@ These rules are absolute; no role, mode, or edge case overrides them:
 - **Alcohol costs**: always tracked separately; children are never charged for alcohol regardless of settings
 - **LATE_RESPONSE**: applies only to a first-ever post-deadline submission by a NO_RESPONSE guest (limited scope: attendance + contributions only, no menu selection)
 
+---
+
 ## Git Conventions
 
-See full details in `docs/CONTRIBUTING.md`. Summary:
+> **Source of truth**: `docs/CONTRIBUTING.md`
 
-### Workflow
-- **Trunk-based development** — `master` is always releasable
-- Short-lived feature branches; rebased onto `master` (linear history, no merge commits)
-- Direct push to `master` allowed for `docs:` / `chore:` only
+Summary: trunk-based development, rebase merge, no merge commits.
+Branch format: `type/[scope/][story-id/]short-description`. Commit format: `type[(scope)]: description`.
+IDs in footer only. No `Co-authored-by` trailers. Max 20 files per commit (aim for 10 or fewer).
 
-### Branch Naming
-Format: `type/[scope/][story-id/]short-description` — always lowercase, hyphens only
-
-```
-feat/rsvp/E3-02/deadline-lock
-fix/accommodation/hard-capacity
-docs/event-storming-hs-12
-chore/docfx-path-fix
-```
-
-### Commit Messages
-Format: `type[(scope)]: short description` — scope is optional
-
-Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
-
-Rules:
-- English, imperative mood
-- Max 72 chars on subject line
-- ❌ **No `Co-authored-by` trailers** — ever
-- Reference IDs (`E3-02`, `HS-5`) in **footer only**, never in subject line
-- **Max 20 files per commit** — aim for 10 or fewer; split large changes into focused commits
-
-### Releases
-Tags on `master` following semver: `v1.0.0`
+---
 
 ## Documentation Standards
 
-- Domain entities: `docs/domain/entities/<entity>.md` (one file per aggregate)
-- Enumerations: `docs/domain/enums.md`
-- Value objects: `docs/domain/value-objects.md`
-- User stories: `docs/user-stories/` (organized by epic)
-- Acceptance tests: `docs/acceptance-tests/`
-- Specifications: `.specify/memory/` (spec kit artifacts)
-- All documentation in English; ubiquitous language terms used verbatim
+> **Source of truth**: `docs/` folder.
+
+| Content | Location |
+|---------|----------|
+| Domain entities | `docs/domain/entities/<entity>.md` |
+| Enumerations | `docs/domain/enums.md` |
+| Value objects | `docs/domain/value-objects.md` |
+| User stories | `docs/user-stories/` (by epic) |
+| Git conventions | `docs/CONTRIBUTING.md` |
+| Specifications | `.specify/memory/<branch>/spec.md` |
+
+All documentation in English. Ubiquitous language terms used verbatim across all artifacts.
+
+---
 
 ## Domain Workshop Process
 
 When conducting event storming or domain refinement sessions:
 1. Present one question at a time using `ask_user` — never bundle multiple questions
-2. Scribe each confirmed decision immediately to the relevant entity file
-3. Commit after each confirmed decision with a conventional commit message
-4. Never add Co-authored-by trailers to commits
+2. Scribe each confirmed decision immediately to the relevant `docs/domain/entities/` file
+3. Commit after each confirmed decision — one commit per hot spot
+4. Never add `Co-authored-by` trailers to commits
+
+---
 
 ## Governance
 
@@ -108,4 +96,4 @@ When conducting event storming or domain refinement sessions:
   - PATCH: clarifications, wording, non-semantic refinements
 - All feature work MUST be validated against this constitution before implementation
 
-**Version**: 1.1.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-02-26
+**Version**: 1.2.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-02-26
