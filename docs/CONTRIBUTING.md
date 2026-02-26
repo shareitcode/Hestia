@@ -72,6 +72,7 @@ Refs: E3-02, HS-5
 ```
 
 **Strict rules:**
+- ❌ **Never push without explicit user approval** — always show the diff or summarize changes and wait for confirmation before running `git push`
 - ❌ **No `Co-authored-by` trailers** — ever. No AI attribution. Author-only history.
 - ❌ No `WIP` commits on `master`
 - ✅ One commit per hot spot resolution

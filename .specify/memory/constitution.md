@@ -54,6 +54,7 @@ These rules are absolute; no role, mode, or edge case overrides them:
 > **Source of truth**: `docs/CONTRIBUTING.md`
 
 Summary: trunk-based development, rebase merge, no merge commits.
+**Always ask for user approval before pushing** — show the diff or summarize changes and wait for explicit confirmation.
 Branch format: `type/[scope/][story-id/]short-description`. Commit format: `type[(scope)]: description`.
 IDs in footer only. No `Co-authored-by` trailers. Max 20 files per commit (aim for 10 or fewer).
 

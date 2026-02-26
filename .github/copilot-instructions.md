@@ -92,6 +92,7 @@ Hestia uses **Domain-Driven Design**. Root aggregate: `Event`. Five bounded cont
 > Full conventions: `docs/CONTRIBUTING.md` (source of truth).
 
 - **Trunk-based development** — `master` always releasable; short-lived branches, rebase merge (no merge commits)
+- **Always ask for user approval before pushing** — show the diff or summarize changes and wait for explicit confirmation
 - **Branch**: `type/[scope/][story-id/]short-description` — lowercase, hyphens
 - **Commit**: `type[(scope)]: description` — IDs in **footer only** (`Refs: E3-02`), never in subject
 - **No `Co-authored-by` trailers** — ever
