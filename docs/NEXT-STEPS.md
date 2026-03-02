@@ -42,18 +42,17 @@ Once decided → update `.specify/memory/constitution.md` with the technology co
 ### 1. 🔴 Refine `.github/` — Copilot CLI guidelines and custom agents
 The `.github/` folder needs to be expanded into a proper Copilot workspace with fine-grained instructions and dedicated agents. Cover:
 - **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns) once tech stack is decided; add architecture conventions (layering, dependency rules, folder structure per layer)
-- **Git conventions** — conventional commits, branch naming (`NNN-short-description`), PR rules, no Co-authored-by trailer
 - **Custom agent: Event Storming** — ✅ created `.github/agents/hestia.event-storming.agent.md`
-- **Custom agent: User Stories** — a dedicated agent that knows the Hestia story format, INVEST criteria, acceptance scenario structure, and cross-checks against the domain model and constitution before writing
-- **Custom agent: Domain Model** — agent that enforces BR/VR naming, entity file structure, and validates business rules against the event storming workshop
-- **Prompts** — add custom prompts for common tasks (new entity, new story, new feature spec, domain decision)
+- **Custom agent: User Stories** — ❌ dropped — covered by `speckit.specify` + constitution (user story format added to constitution v1.3.0)
+- **Custom agent: Domain Model** — ❌ dropped — replaced by `.github/prompts/hestia.new-entity.prompt.md` ✅ done
+- **Prompts** — add custom prompts for common tasks (new entity ✅, new story, new feature spec, domain decision)
 
 Files to create/update:
 - `.github/copilot-instructions.md` (update with conventions once stack known)
 - ~~`.github/agents/hestia.event-storming.agent.md`~~ ✅ done
-- `.github/agents/hestia.user-stories.agent.md`
-- `.github/agents/hestia.domain-model.agent.md`
-- `.github/prompts/hestia.new-entity.prompt.md`
+- ~~`.github/agents/hestia.user-stories.agent.md`~~ ❌ dropped
+- ~~`.github/agents/hestia.domain-model.agent.md`~~ ❌ dropped
+- ~~`.github/prompts/hestia.new-entity.prompt.md`~~ ✅ done
 - `.github/prompts/hestia.new-story.prompt.md`
 
 ### ✅ 2. Fix `docfx` CLI — make it runnable directly in terminal

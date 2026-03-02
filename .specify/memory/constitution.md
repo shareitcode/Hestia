@@ -26,6 +26,39 @@ Specifications and user stories MUST be written and agreed upon before implement
 - User stories MUST be independently testable slices (each story delivers standalone value)
 - Hot spots and ambiguities MUST be resolved before moving to `/speckit.plan`
 
+#### User Story Format
+Stories live in `docs/user-stories/epic-<NN>-<name>.md`. Each story follows this structure:
+
+```
+### Story E<epic>-<NN>: <Title>
+**Status**: 🔴 Not Started | 🟡 In Progress | ✅ Done
+**Priority**: High | Medium | Low
+**Story Points**: <fibonacci>
+
+**As an** <role: Organizer | Family Member | Guest>
+**I want to** <action>
+**So that** <outcome / value>
+
+#### Acceptance Criteria
+1. **Given** <precondition> **When** <action> **Then** <expected result>
+2. ...
+
+#### Happy Path
+Step-by-step numbered list of the main success flow.
+
+#### Edge Cases
+- **Scenario**: <description> → **Expected**: <behaviour>
+
+#### Technical Notes
+Implementation hints, dependencies, constraints.
+
+#### Dependencies
+- Depends on: E<epic>-<NN>
+```
+
+**INVEST criteria** — every story must be: Independent · Negotiable · Valuable · Estimable · Small · Testable.
+Role vocabulary: *Organizer*, *Family Member*, *Guest* — never "user" or "attendee" in story subject.
+
 ### III. Dual-Scenario Planning (NON-NEGOTIABLE)
 Every planning-facing feature MUST display two scenarios simultaneously:
 - **Confirmed**: attendees with status ACCEPTED or LATE_RESPONSE only
@@ -97,4 +130,4 @@ When conducting event storming or domain refinement sessions:
   - PATCH: clarifications, wording, non-semantic refinements
 - All feature work MUST be validated against this constitution before implementation
 
-**Version**: 1.2.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-02-26
+**Version**: 1.3.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-03-02
