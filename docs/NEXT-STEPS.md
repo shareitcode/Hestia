@@ -53,7 +53,7 @@ Files to create/update:
 - ~~`.github/agents/hestia.user-stories.agent.md`~~ ❌ dropped
 - ~~`.github/agents/hestia.domain-model.agent.md`~~ ❌ dropped
 - ~~`.github/prompts/hestia.new-entity.prompt.md`~~ ✅ done
-- `.github/prompts/hestia.new-story.prompt.md`
+- ~~`.github/prompts/hestia.new-story.prompt.md`~~ ✅ done
 
 ### ✅ 2. Fix `docfx` CLI — make it runnable directly in terminal
 Added `DOTNET_ROOT` and `~/.dotnet/tools` to `~/.bashrc`. `docfx --version` now works directly in any new terminal.
