@@ -43,25 +43,21 @@ Once decided → update `.specify/memory/constitution.md` with the technology co
 The `.github/` folder needs to be expanded into a proper Copilot workspace with fine-grained instructions and dedicated agents. Cover:
 - **`copilot-instructions.md`** — add code conventions (naming, file structure, patterns) once tech stack is decided; add architecture conventions (layering, dependency rules, folder structure per layer)
 - **Git conventions** — conventional commits, branch naming (`NNN-short-description`), PR rules, no Co-authored-by trailer
-- **Custom agent: Event Storming** — a dedicated agent that knows the workshop format, hot spot resolution process, domain event naming conventions, and always asks the user (as business expert) before recording decisions
+- **Custom agent: Event Storming** — ✅ created `.github/agents/hestia.event-storming.agent.md`
 - **Custom agent: User Stories** — a dedicated agent that knows the Hestia story format, INVEST criteria, acceptance scenario structure, and cross-checks against the domain model and constitution before writing
 - **Custom agent: Domain Model** — agent that enforces BR/VR naming, entity file structure, and validates business rules against the event storming workshop
 - **Prompts** — add custom prompts for common tasks (new entity, new story, new feature spec, domain decision)
 
 Files to create/update:
 - `.github/copilot-instructions.md` (update with conventions once stack known)
-- `.github/agents/hestia.event-storming.agent.md`
+- ~~`.github/agents/hestia.event-storming.agent.md`~~ ✅ done
 - `.github/agents/hestia.user-stories.agent.md`
 - `.github/agents/hestia.domain-model.agent.md`
 - `.github/prompts/hestia.new-entity.prompt.md`
 - `.github/prompts/hestia.new-story.prompt.md`
 
-### 2. Fix `docfx` CLI — make it runnable directly in terminal
-Currently requires `DOTNET_ROOT=$(dirname $(which dotnet)) ~/.dotnet/tools/docfx ...` which is not ergonomic.  
-Fix options to investigate:
-- Add `~/.dotnet/tools` to `$PATH` permanently (`.bashrc` / `.zshrc`)
-- Or create a shell alias / wrapper script at a location already in `$PATH`
-- Verify with: `docfx --version` after fix
+### ✅ 2. Fix `docfx` CLI — make it runnable directly in terminal
+Added `DOTNET_ROOT` and `~/.dotnet/tools` to `~/.bashrc`. `docfx --version` now works directly in any new terminal.
 
 ### 3. Solve user story / spec sync — single source of truth
 Currently user stories live in `docs/user-stories/` and specs in `.specify/memory/`.  
