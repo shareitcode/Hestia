@@ -1,11 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 1.1.0 → 1.2.0
-Changed: Git Conventions and Documentation Standards now reference docs/ instead of duplicating content.
-Source of truth for git conventions: docs/CONTRIBUTING.md
-Source of truth for domain model: docs/domain/
-Templates requiring updates: None.
-Deferred TODOs: Technology stack (not yet decided — add to section V when chosen).
+Version change: 1.3.0 → 1.4.0
+Changed: Technology stack decided and added as Section VI.
+Stack: Blazor WASM PWA + ASP.NET Core Web API + PostgreSQL + OVH VPS.
+Architecture: API-first — Hestia.Api and Hestia.Web are independent projects.
+Deferred TODOs: None.
 -->
 
 # Hestia Constitution
@@ -82,6 +81,59 @@ These rules are absolute; no role, mode, or edge case overrides them:
 
 ---
 
+## VI. Technology Stack (DECIDED — 2026-03-02)
+
+### Architecture
+API-first, two independent projects. No shared hosting between client and API.
+
+```
+Hestia.Api    ← ASP.NET Core Web API  (independent — any client can consume it)
+Hestia.Web    ← Blazor WebAssembly PWA (web client, consumes Hestia.Api over HTTP)
+Hestia.Shared ← Class library         (shared DTOs, domain models, enums)
+```
+
+Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to the API needed.
+
+### Technology Decisions
+
+| Layer | Technology | Notes |
+|-------|-----------|-------|
+| Web client | Blazor WebAssembly .NET 8 + PWA | Native PWA template (`--pwa`); runs in browser |
+| UI components | MudBlazor | Mobile-responsive, free, actively maintained |
+| Backend API | ASP.NET Core Web API (.NET 8) | REST + SignalR hub for real-time |
+| Auth | ASP.NET Core Identity + JWT | JWT for stateless API auth |
+| Real-time | SignalR | Bed booking notifications, live RSVP dashboard updates |
+| Database | PostgreSQL | EF Core; JSON columns for snapshots (catering lock) |
+| ORM | Entity Framework Core | Code-first migrations |
+| File storage | Local filesystem on VPS | Receipts, event images — served via API static files |
+| Email | SendGrid or Resend | Invitations, reminders, notifications |
+| Hosting | OVH VPS + Nginx | Nginx serves WASM static files; proxies `/api/*` to Hestia.Api |
+| Language | C# 12 | Both projects; F# not used |
+
+### Hard Architecture Rules
+- `Hestia.Api` has **no reference** to `Hestia.Web` — the API does not know its clients
+- `Hestia.Web` communicates with the API **only via HTTP** (no shared in-process calls)
+- Domain logic lives in `Hestia.Api` — the WASM client contains **no business rules**
+- All API endpoints are versioned (`/api/v1/...`)
+- SignalR hub endpoint: `/hubs/events` — Nginx must pass WebSocket upgrade headers
+
+### Project Structure (target)
+```
+src/
+├── Hestia.Api/          ← ASP.NET Core Web API
+│   ├── Domain/          ← Entities, value objects, domain events
+│   ├── Application/     ← Use cases, commands, queries
+│   ├── Infrastructure/  ← EF Core, email, file storage
+│   └── Api/             ← Controllers, SignalR hubs, middleware
+├── Hestia.Web/          ← Blazor WASM
+│   ├── Pages/           ← Blazor pages
+│   ├── Components/      ← Shared UI components
+│   └── Services/        ← API client services
+└── Hestia.Shared/       ← DTOs, enums shared between Api and Web
+```
+
+---
+
 ## Git Conventions
 
 > **Source of truth**: `docs/CONTRIBUTING.md`
@@ -130,4 +182,4 @@ When conducting event storming or domain refinement sessions:
   - PATCH: clarifications, wording, non-semantic refinements
 - All feature work MUST be validated against this constitution before implementation
 
-**Version**: 1.3.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-03-02
+**Version**: 1.4.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-03-02

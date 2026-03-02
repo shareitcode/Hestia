@@ -101,6 +101,35 @@ Hestia uses **Domain-Driven Design**. Root aggregate: `Event`. Five bounded cont
 
 ---
 
+## Technology Stack
+
+**Architecture**: API-first. Two independent projects — the API has no knowledge of its clients.
+
+```
+Hestia.Api    ← ASP.NET Core Web API (.NET 8)  — domain logic, REST, SignalR
+Hestia.Web    ← Blazor WebAssembly PWA (.NET 8) — web client only
+Hestia.Shared ← Class library                   — shared DTOs and enums
+```
+
+| Layer | Technology |
+|-------|-----------|
+| Web client | Blazor WebAssembly + PWA (native `--pwa` template) |
+| UI | MudBlazor |
+| API | ASP.NET Core Web API + SignalR |
+| Auth | ASP.NET Core Identity + JWT |
+| Database | PostgreSQL + EF Core (code-first) |
+| File storage | Local filesystem on VPS, served via API |
+| Email | SendGrid or Resend |
+| Hosting | OVH VPS + Nginx |
+
+**Hard rules:**
+- Domain logic lives in `Hestia.Api` only — WASM client contains no business rules
+- `Hestia.Web` talks to the API via HTTP only — no in-process calls
+- All API endpoints versioned: `/api/v1/...`
+- SignalR hub at `/hubs/events` — Nginx must pass WebSocket upgrade headers
+
+---
+
 ## Entity File Structure
 
 > Template: each `docs/domain/entities/<entity>.md` follows this order:
