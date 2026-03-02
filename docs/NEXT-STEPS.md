@@ -1,6 +1,6 @@
 # Hestia — Next Steps
 
-> Last updated: 2026-02-24  
+> Last updated: 2026-03-02  
 > **Read this first** when coming back to work on Hestia.
 
 ---
@@ -16,7 +16,7 @@ The project is in the **planning phase** — no source code yet. All domain work
 | User Stories | ✅ Complete — 42 stories / 139 pts across 6 epics |
 | GitHub Spec Kit | ✅ Initialized (v0.1.6) — constitution written |
 | DocFX doc site | ✅ Running — `docfx docfx.json --serve` |
-| Tech Stack | ❌ Not decided — **this is the first blocker** |
+| Tech Stack | ✅ Decided — Blazor WASM PWA + ASP.NET Core API + PostgreSQL + OVH VPS |
 | Architecture | ❌ Not started |
 | Source Code | ❌ Not started |
 
@@ -73,12 +73,12 @@ Read through all documentation with fresh eyes:
 - Is anything missing for the chosen tech stack (once decided)?
 - Update or add detail where needed before writing any code
 
-### 5. Decide tech stack
-See "First Thing to Decide" section above. Unblocks everything else.
+### ✅ 5. Decide tech stack
+Blazor WebAssembly PWA + ASP.NET Core Web API + PostgreSQL. API-first architecture:
+`Hestia.Api` / `Hestia.Web` / `Hestia.Shared`. Hosting on OVH VPS + Nginx. See constitution v1.4.0.
 
-### 6. Update the Spec Kit constitution
-File: `.specify/memory/constitution.md`  
-Add the chosen tech stack constraints to the constitution so all future specs are grounded in the right technology.
+### ✅ 6. Update the Spec Kit constitution
+Constitution updated to v1.4.0 with full tech stack (Section VI).
 
 ### 7. Create the first feature branch + spec
 ```bash
