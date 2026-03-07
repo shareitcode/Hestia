@@ -32,7 +32,7 @@
 5. Catering service integration?
 
 ## Next Steps
-- [ ] Choose technology stack
+- [X] Choose technology stack
 - [ ] Design database schema
 - [ ] Create UI/UX wireframes
 - [ ] Define API structure

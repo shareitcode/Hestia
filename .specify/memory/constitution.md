@@ -96,39 +96,47 @@ Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to
 
 ### Technology Decisions
 
-| Layer | Technology | Notes |
-|-------|-----------|-------|
-| Web client | Blazor WebAssembly .NET 8 + PWA | Native PWA template (`--pwa`); runs in browser |
-| UI components | MudBlazor | Mobile-responsive, free, actively maintained |
-| Backend API | ASP.NET Core Web API (.NET 8) | REST + SignalR hub for real-time |
-| Auth | ASP.NET Core Identity + JWT | JWT for stateless API auth |
-| Real-time | SignalR | Bed booking notifications, live RSVP dashboard updates |
-| Database | PostgreSQL | EF Core; JSON columns for snapshots (catering lock) |
-| ORM | Entity Framework Core | Code-first migrations |
-| File storage | Local filesystem on VPS | Receipts, event images — served via API static files |
-| Email | SendGrid or Resend | Invitations, reminders, notifications |
-| Hosting | OVH VPS + Nginx | Nginx serves WASM static files; proxies `/api/*` to Hestia.Api |
-| Language | C# 12 | Both projects; F# not used |
+| Layer         | Technology                           | Notes                                                          |
+|---------------|--------------------------------------|----------------------------------------------------------------|
+| Web client    | Blazor WebAssembly .NET 10 + PWA     | Native PWA template (`--pwa`); runs in browser                 |
+| UI components | MudBlazor                            | Mobile-responsive, free, actively maintained                   |
+| Backend API   | ASP.NET Core Web API (.NET 10)       | REST + SignalR hub for real-time                               |
+| Auth          | ASP.NET Core Identity + JWT          | JWT for stateless API auth                                     |
+| Real-time     | SignalR                              | Bed booking notifications, live RSVP dashboard updates         |
+| Database      | PostgreSQL                           | EF Core; JSON columns for snapshots (catering lock)            |
+| ORM           | Entity Framework Core                | Code-first migrations                                          |
+| File storage  | Local filesystem on VPS              | Receipts, event images — served via API static files           |
+| Email         | OVH E-mail + MailKit for send e-mail | Invitations, reminders, notifications                          |
+| Hosting       | OVH VPS + Nginx + Podman             | Nginx serves WASM static files; proxies `/api/*` to Hestia.Api |
+| Language      | C# 12                                | Both projects; F# not used                                     |
 
 ### Hard Architecture Rules
+- `Hestia.Domain` it contains Domain entities, value objects, and events only — no dependencies
+- `Hestia.Application` it contains Use Cases (Command pattern), Repositories, and Services — depends on `Hestia.Domain` but not on `Hestia.Web`
+- `Hestia.Adapter` it's the interface between the application and infrastructure layers — depends on `Hestia.Application` but not on `Hestia.Web`
 - `Hestia.Api` has **no reference** to `Hestia.Web` — the API does not know its clients
 - `Hestia.Web` communicates with the API **only via HTTP** (no shared in-process calls)
-- Domain logic lives in `Hestia.Api` — the WASM client contains **no business rules**
 - All API endpoints are versioned (`/api/v1/...`)
 - SignalR hub endpoint: `/hubs/events` — Nginx must pass WebSocket upgrade headers
 
 ### Project Structure (target)
 ```
 src/
-├── Hestia.Api/          ← ASP.NET Core Web API
-│   ├── Domain/          ← Entities, value objects, domain events
-│   ├── Application/     ← Use cases, commands, queries
-│   ├── Infrastructure/  ← EF Core, email, file storage
-│   └── Api/             ← Controllers, SignalR hubs, middleware
-├── Hestia.Web/          ← Blazor WASM
-│   ├── Pages/           ← Blazor pages
-│   ├── Components/      ← Shared UI components
-│   └── Services/        ← API client services
+├── Api/                                       ← ASP.NET Core Web API
+│   ├── Domain/Hestia.Domain/                  ← Entities, value objects, domain events
+│   ├── Application/Hestia.Application/        ← Use cases (Command pattern), Repositories, Application Services
+│   └── Infrastructure/
+│       ├── Hestia.WebApi/                     ← Controllers, SignalR hubs, middleware
+│       ├── Hestia.Persistence/                ← EF Core, Repositories implementations
+│       └── Hestia.Tools/                      ← email (Services), file storage (Repositories, Services)
+├── Web/                                       ← Blazor WASM
+│   ├── Domain/Hestia.Web.Domain/              ← Entities, value objects, domain events
+│   ├── Application/Hestia.Web.Application/    ← Use cases (Command pattern), Repositories, Application Services
+│   ├── Infrastructure/                        ← Shared UI components
+│       └── Hestia.Web.Blazor/                 ← Shared UI components
+│           ├── Hestia.Web.Components/         ← Shared UI components
+│           ├── Hestia.Web.Pages/              ← Blazor pages
+│           └── Hestia.Web.Adapter/            ← API client services
 └── Hestia.Shared/       ← DTOs, enums shared between Api and Web
 ```
 

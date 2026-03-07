@@ -9,16 +9,16 @@
 
 The project is in the **planning phase** — no source code yet. All domain work is complete and documented.
 
-| Area | Status |
-|------|--------|
-| Event Storming | ✅ Complete — 12 hot spots all resolved (v1.2) |
-| Domain Model | ✅ Complete — 9 entities, value objects, enums |
-| User Stories | ✅ Complete — 42 stories / 139 pts across 6 epics |
-| GitHub Spec Kit | ✅ Initialized (v0.1.6) — constitution written |
-| DocFX doc site | ✅ Running — `docfx docfx.json --serve` |
-| Tech Stack | ✅ Decided — Blazor WASM PWA + ASP.NET Core API + PostgreSQL + OVH VPS |
-| Architecture | ❌ Not started |
-| Source Code | ❌ Not started |
+| Area            | Status                                                                |
+|-----------------|-----------------------------------------------------------------------|
+| Event Storming  | ✅ Complete — 12 hot spots all resolved (v1.2)                         |
+| Domain Model    | ✅ Complete — 9 entities, value objects, enums                         |
+| User Stories    | ✅ Complete — 42 stories / 139 pts across 6 epics                      |
+| GitHub Spec Kit | ✅ Initialized (v0.1.6) — constitution written                         |
+| DocFX doc site  | ✅ Running — `docfx docfx.json --serve`                                |
+| Tech Stack      | ✅ Decided — Blazor WASM PWA + ASP.NET Core API + PostgreSQL + OVH VPS |
+| Architecture    | ❌ In progress                                                         |
+| Source Code     | ❌ Not started                                                         |
 
 ---
 
@@ -27,11 +27,11 @@ The project is in the **planning phase** — no source code yet. All domain work
 **Choose the technology stack.** Everything below is blocked until this is done.
 
 Questions to answer:
-- **Backend**: .NET / Node.js / Python / other?
-- **Frontend**: React / Vue / Blazor / other?
-- **Mobile**: MAUI / React Native / Flutter / other?
-- **Database**: PostgreSQL / SQLite / other?
-- **Auth**: JWT / OAuth / session?
+- **Backend**: .NET
+- **Frontend**: Blazor
+- **Mobile**: MAUI
+- **Database**: PostgreSQL
+- **Auth**: OAuth
 
 Once decided → update `.specify/memory/constitution.md` with the technology constraints (section: "5. Hard Invariants").
 
