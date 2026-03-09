@@ -306,7 +306,7 @@ DRAFT → SENT → VIEWED → RESPONDED
       "sent": true,
       "delivered": true,
       "timestamp": "2024-02-20T10:00:15Z",
-      "provider": "SendGrid",
+      "provider": "OVH",
       "messageId": "msg_abc123"
     }
   },
@@ -466,7 +466,7 @@ function generateInvitationToken() {
 - Trigger domain event: InvitationExpired
 
 ### Delivery Status Tracking
-- Integrate with email service webhooks (SendGrid, Mailgun)
+- Integrate with email service webhooks (OVH / MailKit)
 - Track: sent, delivered, opened, bounced, clicked
 - Update deliveryStatus JSON field
 - Set viewedAt when invitation link clicked

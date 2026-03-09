@@ -31,7 +31,7 @@ Questions to answer:
 - **Frontend**: Blazor
 - **Mobile**: MAUI
 - **Database**: PostgreSQL
-- **Auth**: OAuth
+- **Auth**: ASP.NET Core Identity + JWT (social login via OAuth external providers can be added later)
 
 Once decided → update `.specify/memory/constitution.md` with the technology constraints (section: "5. Hard Invariants").
 
@@ -75,7 +75,7 @@ Read through all documentation with fresh eyes:
 
 ### ✅ 5. Decide tech stack
 Blazor WebAssembly PWA + ASP.NET Core Web API + PostgreSQL. API-first architecture:
-`Hestia.Api` / `Hestia.Web` / `Hestia.Shared`. Hosting on OVH VPS + Nginx. See constitution v1.4.0.
+Clean Architecture — `Hestia.Domain` / `Hestia.Application` / `Hestia.Persistence` / `Hestia.WebApi` / `Hestia.Tools` (API side) + `Hestia.Web.*` (client side). Hosting on OVH VPS + Nginx + Podman. See constitution.
 
 ### ✅ 6. Update the Spec Kit constitution
 Constitution updated to v1.4.0 with full tech stack (Section VI).
@@ -103,7 +103,7 @@ This generates `.specify/memory/001-rsvp-system/spec.md` — the first proper te
 - Auth flows, WebSocket events for real-time notifications (bed booking notifications)
 
 ### 10. Start development
-- Scaffold the project structure under `src/` based on chosen tech stack
+- Scaffold the project structure under `src/Api/` and `src/Web/` per the Clean Architecture layout in the constitution
 - Start with the domain layer (entities, value objects, enums)
 
 ### 11. CI/CD + GitHub Actions

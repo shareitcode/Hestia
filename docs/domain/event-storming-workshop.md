@@ -469,7 +469,7 @@
 
 ## 6. External Systems (Pink Stickies) 🩷
 
-1. **Email Service** (SendGrid, AWS SES, etc.)
+1. **Email Service** (OVH E-mail + MailKit)
    - Send invitations
    - Send reminders
    - Send notifications

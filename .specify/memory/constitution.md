@@ -89,7 +89,6 @@ API-first, two independent projects. No shared hosting between client and API.
 ```
 Hestia.Api    ← ASP.NET Core Web API  (independent — any client can consume it)
 Hestia.Web    ← Blazor WebAssembly PWA (web client, consumes Hestia.Api over HTTP)
-Hestia.Shared ← Class library         (shared DTOs, domain models, enums)
 ```
 
 Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to the API needed.
@@ -111,11 +110,13 @@ Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to
 | Language      | C# 12                                | Both projects; F# not used                                     |
 
 ### Hard Architecture Rules
-- `Hestia.Domain` it contains Domain entities, value objects, and events only — no dependencies
-- `Hestia.Application` it contains Use Cases (Command pattern), Repositories, and Services — depends on `Hestia.Domain` but not on `Hestia.Web`
-- `Hestia.Adapter` it's the interface between the application and infrastructure layers — depends on `Hestia.Application` but not on `Hestia.Web`
+- `Hestia.Domain` contains Domain entities, value objects, and events only — no dependencies
+- `Hestia.Application` contains Use Cases (Command pattern), Repository interfaces, and Application Services — depends on `Hestia.Domain` but not on infrastructure
+- `Hestia.Web.Domain` contains **client-side business rules only**: immutable copies of relevant DTOs, client-specific validation rules, and behaviors that protect the UI layer from infrastructure/technology changes — intentionally simpler than `Hestia.Domain`
+- `Hestia.Web.Adapter` is the **MVVM presentation layer**: ViewModels that bind `Hestia.Web.Application` use cases to Blazor pages and components
 - `Hestia.Api` has **no reference** to `Hestia.Web` — the API does not know its clients
 - `Hestia.Web` communicates with the API **only via HTTP** (no shared in-process calls)
+- **No shared DTO library** — API and Web each define their own DTOs independently
 - All API endpoints are versioned (`/api/v1/...`)
 - SignalR hub endpoint: `/hubs/events` — Nginx must pass WebSocket upgrade headers
 
@@ -129,15 +130,15 @@ src/
 │       ├── Hestia.WebApi/                     ← Controllers, SignalR hubs, middleware
 │       ├── Hestia.Persistence/                ← EF Core, Repositories implementations
 │       └── Hestia.Tools/                      ← email (Services), file storage (Repositories, Services)
-├── Web/                                       ← Blazor WASM
-│   ├── Domain/Hestia.Web.Domain/              ← Entities, value objects, domain events
-│   ├── Application/Hestia.Web.Application/    ← Use cases (Command pattern), Repositories, Application Services
-│   ├── Infrastructure/                        ← Shared UI components
-│       └── Hestia.Web.Blazor/                 ← Shared UI components
-│           ├── Hestia.Web.Components/         ← Shared UI components
-│           ├── Hestia.Web.Pages/              ← Blazor pages
-│           └── Hestia.Web.Adapter/            ← API client services
-└── Hestia.Shared/       ← DTOs, enums shared between Api and Web
+└── Web/                                       ← Blazor WASM
+    ├── Adapter/Hestia.Web.Adapter/            ← Pages/Components Models, Pages/Components ViewModels, Call Use Cases
+    ├── Domain/Hestia.Web.Domain/              ← Entities, value objects, domain events
+    ├── Application/Hestia.Web.Application/    ← Use cases (Command pattern), Repositories, Application Services
+    └── Infrastructure/                        ← Shared UI components
+        └── Hestia.Web.Blazor/                 ← Shared UI components
+        │   ├── Hestia.Web.Components/         ← Shared UI components
+        │   ├── Hestia.Web.Pages/              ← Blazor pages
+        └── Hestia.Web.Persistence/            ← Repositories implementations (local storage, API client)
 ```
 
 ---
@@ -157,14 +158,14 @@ IDs in footer only. No `Co-authored-by` trailers. Max 20 files per commit (aim f
 
 > **Source of truth**: `docs/` folder.
 
-| Content | Location |
-|---------|----------|
+| Content         | Location                           |
+|-----------------|------------------------------------|
 | Domain entities | `docs/domain/entities/<entity>.md` |
-| Enumerations | `docs/domain/enums.md` |
-| Value objects | `docs/domain/value-objects.md` |
-| User stories | `docs/user-stories/` (by epic) |
-| Git conventions | `docs/CONTRIBUTING.md` |
-| Specifications | `.specify/memory/<branch>/spec.md` |
+| Enumerations    | `docs/domain/enums.md`             |
+| Value objects   | `docs/domain/value-objects.md`     |
+| User stories    | `docs/user-stories/` (by epic)     |
+| Git conventions | `docs/CONTRIBUTING.md`             |
+| Specifications  | `.specify/memory/<branch>/spec.md` |
 
 All documentation in English. Ubiquitous language terms used verbatim across all artifacts.
 
@@ -176,7 +177,6 @@ When conducting event storming or domain refinement sessions:
 1. Present one question at a time using `ask_user` — never bundle multiple questions
 2. Scribe each confirmed decision immediately to the relevant `docs/domain/entities/` file
 3. Commit after each confirmed decision — one commit per hot spot
-4. Never add `Co-authored-by` trailers to commits
 
 ---
 

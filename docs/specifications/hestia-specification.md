@@ -399,7 +399,7 @@
 - Performance optimization for mobile networks
 
 ### 4.4 Integrations
-- Email service (SendGrid, Mailgun)
+- Email service (OVH E-mail + MailKit)
 - SMS service (Twilio, optional)
 - Calendar integration (Google Calendar, iCal)
 - Maps integration (Google Maps)
