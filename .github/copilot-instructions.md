@@ -109,7 +109,7 @@ Hestia uses **Domain-Driven Design**. Root aggregate: `Event`. Five bounded cont
 Api side:
   Hestia.Domain      ← Entities, value objects, domain events (no dependencies)
   Hestia.Application ← Use cases (Command pattern), Repository interfaces, Application Services
-  Hestia.WebApi      ← ASP.NET Core Web API (.NET 10) — Controllers, SignalR hubs, middleware
+  Hestia.WebApi      ← ASP.NET Core Web API (.NET 10) — Features/ (Controllers), SignalR hubs, middleware
   Hestia.Persistence ← EF Core, Repository implementations
   Hestia.Tools       ← Email (MailKit), file storage
 
@@ -117,8 +117,8 @@ Web side:
   Hestia.Web.Domain      ← Client-side business rules, immutable DTO copies, client-specific behaviors
   Hestia.Web.Application ← Client use cases, Repository interfaces, Application Services
   Hestia.Web.Adapter     ← MVVM presentation layer: ViewModels binding use cases to Blazor pages/components
-  Hestia.Web.Pages       ← Blazor pages (.NET 10 WASM PWA)
   Hestia.Web.Components  ← Shared UI components
+  Hestia.Web.Pages       ← Blazor pages — Features/ (pages grouped by domain)
   Hestia.Web.Persistence ← Repository implementations (local storage, API HTTP client)
 ```
 
@@ -126,19 +126,21 @@ Web side:
 |-------|-----------|
 | Web client | Blazor WebAssembly .NET 10 + PWA (native `--pwa` template) |
 | UI | MudBlazor |
-| API | ASP.NET Core Web API .NET 10 + SignalR |
+| API | ASP.NET Core Web API .NET 10 + SignalR (RESTful) |
 | Auth | ASP.NET Core Identity + JWT |
 | Database | PostgreSQL + EF Core (code-first) |
 | File storage | Local filesystem on VPS, served via API |
 | Email | OVH E-mail + MailKit |
 | Hosting | OVH VPS + Nginx + Podman |
+| Language | C# 13 |
 
 **Hard rules:**
 - `Hestia.Web.Domain` contains **client-side business rules only** — intentionally simpler than `Hestia.Domain`
 - `Hestia.Web.Adapter` is the MVVM presentation layer (ViewModels) — not a hexagonal adapter
 - **No shared DTO library** — API and Web define their own DTOs independently
+- `Hestia.Api` has **no reference** to `Hestia.Web` — the API does not know its clients
+- All API endpoints MUST be RESTful (`/api/v1/...`)
 - `Hestia.Web` talks to the API via HTTP only — no in-process calls
-- All API endpoints versioned: `/api/v1/...`
 - SignalR hub at `/hubs/events` — Nginx must pass WebSocket upgrade headers
 
 ---

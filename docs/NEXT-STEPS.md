@@ -2,6 +2,7 @@
 
 > Last updated: 2026-03-02  
 > **Read this first** when coming back to work on Hestia.
+> copilot --resume=f3edd801-5bdc-4ebc-8336-d4e01a67c0cd
 
 ---
 
@@ -78,7 +79,7 @@ Blazor WebAssembly PWA + ASP.NET Core Web API + PostgreSQL. API-first architectu
 Clean Architecture — `Hestia.Domain` / `Hestia.Application` / `Hestia.Persistence` / `Hestia.WebApi` / `Hestia.Tools` (API side) + `Hestia.Web.*` (client side). Hosting on OVH VPS + Nginx + Podman. See constitution.
 
 ### ✅ 6. Update the Spec Kit constitution
-Constitution updated to v1.4.0 with full tech stack (Section VI).
+Constitution updated to v1.5.0 with full tech stack (Section VI) and Clean Architecture project structure.
 
 ### 7. Create the first feature branch + spec
 ```bash

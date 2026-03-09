@@ -1,9 +1,7 @@
 <!--
 Sync Impact Report
-Version change: 1.3.0 → 1.4.0
-Changed: Technology stack decided and added as Section VI.
-Stack: Blazor WASM PWA + ASP.NET Core Web API + PostgreSQL + OVH VPS.
-Architecture: API-first — Hestia.Api and Hestia.Web are independent projects.
+Version change: 1.4.0 → 1.5.0
+Changed: Clean Architecture project structure, .NET 10 / C# 13, OVH email, no shared DTO library, MVVM adapter clarification, RESTful hard rule.
 Deferred TODOs: None.
 -->
 
@@ -99,7 +97,7 @@ Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to
 |---------------|--------------------------------------|----------------------------------------------------------------|
 | Web client    | Blazor WebAssembly .NET 10 + PWA     | Native PWA template (`--pwa`); runs in browser                 |
 | UI components | MudBlazor                            | Mobile-responsive, free, actively maintained                   |
-| Backend API   | ASP.NET Core Web API (.NET 10)       | REST + SignalR hub for real-time                               |
+| Backend API   | ASP.NET Core Web API (.NET 10)       | Restful + SignalR hub for real-time                            |
 | Auth          | ASP.NET Core Identity + JWT          | JWT for stateless API auth                                     |
 | Real-time     | SignalR                              | Bed booking notifications, live RSVP dashboard updates         |
 | Database      | PostgreSQL                           | EF Core; JSON columns for snapshots (catering lock)            |
@@ -107,7 +105,7 @@ Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to
 | File storage  | Local filesystem on VPS              | Receipts, event images — served via API static files           |
 | Email         | OVH E-mail + MailKit for send e-mail | Invitations, reminders, notifications                          |
 | Hosting       | OVH VPS + Nginx + Podman             | Nginx serves WASM static files; proxies `/api/*` to Hestia.Api |
-| Language      | C# 12                                | Both projects; F# not used                                     |
+| Language      | C# 13                                | Both projects; F# not used                                     |
 
 ### Hard Architecture Rules
 - `Hestia.Domain` contains Domain entities, value objects, and events only — no dependencies
@@ -115,19 +113,20 @@ Future client (MAUI mobile app) consumes `Hestia.Api` directly — no changes to
 - `Hestia.Web.Domain` contains **client-side business rules only**: immutable copies of relevant DTOs, client-specific validation rules, and behaviors that protect the UI layer from infrastructure/technology changes — intentionally simpler than `Hestia.Domain`
 - `Hestia.Web.Adapter` is the **MVVM presentation layer**: ViewModels that bind `Hestia.Web.Application` use cases to Blazor pages and components
 - `Hestia.Api` has **no reference** to `Hestia.Web` — the API does not know its clients
+- All API endpoints MUST be RESTful (`/api/v1/...`)
 - `Hestia.Web` communicates with the API **only via HTTP** (no shared in-process calls)
 - **No shared DTO library** — API and Web each define their own DTOs independently
-- All API endpoints are versioned (`/api/v1/...`)
 - SignalR hub endpoint: `/hubs/events` — Nginx must pass WebSocket upgrade headers
 
 ### Project Structure (target)
 ```
 src/
-├── Api/                                       ← ASP.NET Core Web API
+├── Api/                                       ← 
 │   ├── Domain/Hestia.Domain/                  ← Entities, value objects, domain events
 │   ├── Application/Hestia.Application/        ← Use cases (Command pattern), Repositories, Application Services
 │   └── Infrastructure/
-│       ├── Hestia.WebApi/                     ← Controllers, SignalR hubs, middleware
+│       ├── Hestia.WebApi/                     ← Restful ASP.NET Core Web API
+│       │   └── Features/                      ← Controllers
 │       ├── Hestia.Persistence/                ← EF Core, Repositories implementations
 │       └── Hestia.Tools/                      ← email (Services), file storage (Repositories, Services)
 └── Web/                                       ← Blazor WASM
@@ -136,8 +135,8 @@ src/
     ├── Application/Hestia.Web.Application/    ← Use cases (Command pattern), Repositories, Application Services
     └── Infrastructure/                        ← Shared UI components
         └── Hestia.Web.Blazor/                 ← Shared UI components
-        │   ├── Hestia.Web.Components/         ← Shared UI components
-        │   ├── Hestia.Web.Pages/              ← Blazor pages
+        │   ├── Components/                    ← Shared UI components
+        │   ├── Features/                      ← Blazor pages
         └── Hestia.Web.Persistence/            ← Repositories implementations (local storage, API client)
 ```
 
@@ -190,4 +189,4 @@ When conducting event storming or domain refinement sessions:
   - PATCH: clarifications, wording, non-semantic refinements
 - All feature work MUST be validated against this constitution before implementation
 
-**Version**: 1.4.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-03-02
+**Version**: 1.5.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-03-09
