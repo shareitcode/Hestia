@@ -107,6 +107,7 @@ docs/domain/
 │   ├── address.md
 │   ├── contact-info.md
 │   ├── dietary-restriction.md
+│   ├── allergen-info.md
 │   ├── meal-time.md
 │   ├── quantity.md
 │   ├── night-stay.md

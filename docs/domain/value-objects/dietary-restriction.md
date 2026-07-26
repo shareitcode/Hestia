@@ -40,4 +40,5 @@
 ---
 
 ## Related Documentation
+- [AllergenInfo](./allergen-info.md) - Separate concept for specific food allergens (EU-14 list)
 - [Value Objects Overview](./README.md)

@@ -8,8 +8,7 @@ The User entity represents a person who can participate in cousinade events, eit
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
 | id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| email | String | Yes | - | Valid email, unique | Primary contact email |
-| phone | String | No | null | Valid phone format | Contact phone number |
+| contactInfo | [ContactInfo](../value-objects/contact-info.md) | Yes | - | `email` unique across users (BR-U-001) | Email and/or phone, with preferred contact method |
 | firstName | String | Yes | - | 1-100 chars | User's first name |
 | lastName | String | Yes | - | 1-100 chars | User's last name |
 | password | String | Yes | - | Hashed | Encrypted password |
@@ -17,16 +16,16 @@ The User entity represents a person who can participate in cousinade events, eit
 | dateOfBirth | Date | No | null | Past date | Birth date |
 | role | Enum | Yes | FAMILY_MEMBER | ORGANIZER, FAMILY_MEMBER, GUEST | User role |
 | status | Enum | Yes | ACTIVE | See States | Account status |
-| dietaryRestrictions | String[] | No | [] | Max 20 items | List of dietary needs |
-| allergens | String[] | No | [] | Max 20 items | Known allergens |
-| accessibilityNeeds | String | No | null | Max 500 chars | Special accessibility requirements |
+| dietaryRestrictions | [DietaryRestriction](../value-objects/dietary-restriction.md)[] | No | [] | Max 20 items | List of dietary patterns/preferences |
+| allergens | [AllergenInfo](../value-objects/allergen-info.md)[] | No | [] | Max 20 items | Known food allergens with severity |
+| accessibilityNeeds | [AccessibilityNeeds](../value-objects/accessibility-needs.md) | No | null | - | Special accessibility requirements |
 | preferredLanguage | String | No | 'en' | ISO 639-1 code | UI language preference |
 | notificationPreferences | JSON | No | Default prefs | Valid schema | Notification settings — includes reminder opt-out flag; see BR-U-009 |
 | createdAt | DateTime | Yes | Current time | - | Account creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
 | lastLoginAt | DateTime | No | null | - | Last successful login |
-| emailVerified | Boolean | Yes | false | - | Email verification status |
-| phoneVerified | Boolean | Yes | false | - | Phone verification status |
+| emailVerified | Boolean | Yes | false | - | Verification status of `contactInfo.email` |
+| phoneVerified | Boolean | Yes | false | - | Verification status of `contactInfo.phone` |
 
 ## States/Lifecycle
 
@@ -156,13 +155,14 @@ PENDING → ACTIVE → INACTIVE
 ## Validation Rules
 
 ### VR-U-001: Email Validation
-- Required field
+- `contactInfo.email` required for User (at least one contact method enforced by [ContactInfo](../value-objects/contact-info.md); email is always populated for Users)
 - Must match RFC 5322 email format
 - Max length: 254 characters
 - Lowercase normalization recommended
+- Unique across all users (case-insensitive) — BR-U-001
 
 ### VR-U-002: Phone Validation
-- Optional but recommended
+- `contactInfo.phone` optional but recommended
 - If provided: valid E.164 format (+33612345678)
 - Country code required
 - Validated but not verified by default
@@ -187,10 +187,10 @@ PENDING → ACTIVE → INACTIVE
 - Minimum age: No restriction (parental consent handled separately)
 
 ### VR-U-006: Dietary Restrictions Validation
-- Array of strings
-- Max 20 items
-- Each item: 1-100 characters
-- Predefined list + custom options
+- `dietaryRestrictions`: array of [DietaryRestriction](../value-objects/dietary-restriction.md), max 20 items
+- `allergens`: array of [AllergenInfo](../value-objects/allergen-info.md), max 20 items
+- Each restriction/allergen validated per its value object rules
+- Predefined enum values (DietaryType, AllergenType) + OTHER for custom cases
 
 ### VR-U-007: Profile Image Validation
 - If provided: valid HTTP(S) URL
@@ -207,7 +207,10 @@ PENDING → ACTIVE → INACTIVE
   "timestamp": "2024-02-20T10:00:00Z",
   "data": {
     "userId": "uuid",
-    "email": "john.doe@example.com",
+    "contactInfo": {
+      "email": "john.doe@example.com",
+      "preferredMethod": "EMAIL"
+    },
     "firstName": "John",
     "lastName": "Doe",
     "role": "FAMILY_MEMBER"
@@ -236,8 +239,11 @@ PENDING → ACTIVE → INACTIVE
   "timestamp": "2024-02-20T11:00:00Z",
   "data": {
     "userId": "uuid",
-    "updatedFields": ["phone", "dietaryRestrictions"],
-    "dietaryRestrictions": ["vegetarian", "lactose-intolerant"]
+    "updatedFields": ["contactInfo.phone", "dietaryRestrictions"],
+    "dietaryRestrictions": [
+      { "type": "VEGETARIAN", "severity": "INFO" },
+      { "type": "LACTOSE_INTOLERANT", "severity": "WARNING" }
+    ]
   }
 }
 ```
@@ -277,17 +283,30 @@ PENDING → ACTIVE → INACTIVE
 ```json
 {
   "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-  "email": "marie.dupont@example.com",
-  "phone": "+33612345678",
+  "contactInfo": {
+    "email": "marie.dupont@example.com",
+    "phone": "+33612345678",
+    "preferredMethod": "EMAIL"
+  },
   "firstName": "Marie",
   "lastName": "Dupont",
   "profileImage": "https://example.com/profiles/marie-dupont.jpg",
   "dateOfBirth": "1985-06-15",
   "role": "ORGANIZER",
   "status": "ACTIVE",
-  "dietaryRestrictions": ["vegetarian", "gluten-free"],
-  "allergens": ["peanuts", "shellfish"],
-  "accessibilityNeeds": "Wheelchair access required",
+  "dietaryRestrictions": [
+    { "type": "VEGETARIAN", "severity": "INFO" },
+    { "type": "GLUTEN_FREE", "severity": "CRITICAL" }
+  ],
+  "allergens": [
+    { "type": "PEANUTS", "severity": "CRITICAL" },
+    { "type": "SHELLFISH", "severity": "WARNING" }
+  ],
+  "accessibilityNeeds": {
+    "mobilityAssistance": true,
+    "medicalNeeds": null,
+    "other": null
+  },
   "preferredLanguage": "fr",
   "notificationPreferences": {
     "email": {
@@ -319,7 +338,10 @@ PENDING → ACTIVE → INACTIVE
 ```json
 {
   "id": "b2c3d4e5-f6a7-8901-bcde-f2345678901a",
-  "email": "pierre.martin@example.com",
+  "contactInfo": {
+    "email": "pierre.martin@example.com",
+    "preferredMethod": "EMAIL"
+  },
   "firstName": "Pierre",
   "lastName": "Martin",
   "role": "FAMILY_MEMBER",
@@ -353,12 +375,17 @@ PENDING → ACTIVE → INACTIVE
 ```json
 {
   "id": "c3d4e5f6-a7b8-9012-cdef-34567890123b",
-  "email": "guest.partner@example.com",
+  "contactInfo": {
+    "email": "guest.partner@example.com",
+    "preferredMethod": "EMAIL"
+  },
   "firstName": "Sophie",
   "lastName": "Bernard",
   "role": "GUEST",
   "status": "ACTIVE",
-  "dietaryRestrictions": ["vegan"],
+  "dietaryRestrictions": [
+    { "type": "VEGAN", "severity": "INFO" }
+  ],
   "allergens": [],
   "preferredLanguage": "fr",
   "createdAt": "2024-02-15T11:20:00Z",
@@ -372,11 +399,13 @@ PENDING → ACTIVE → INACTIVE
 ## Implementation Notes
 
 ### Database Schema
+> `contactInfo`, `dietaryRestrictions`, `allergens`, and `accessibilityNeeds` are value objects at the domain layer. EF Core maps `contactInfo` to normalized columns (owned type) and the collections/`accessibilityNeeds` to JSONB, shown below as their persisted shape.
 ```sql
 CREATE TABLE users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email VARCHAR(254) NOT NULL UNIQUE,
   phone VARCHAR(20),
+  preferred_contact_method VARCHAR(10) NOT NULL DEFAULT 'EMAIL',
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
@@ -384,9 +413,9 @@ CREATE TABLE users (
   date_of_birth DATE,
   role VARCHAR(20) NOT NULL DEFAULT 'FAMILY_MEMBER',
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-  dietary_restrictions TEXT[],
-  allergens TEXT[],
-  accessibility_needs TEXT,
+  dietary_restrictions JSONB NOT NULL DEFAULT '[]',
+  allergens JSONB NOT NULL DEFAULT '[]',
+  accessibility_needs JSONB,
   preferred_language VARCHAR(5) NOT NULL DEFAULT 'en',
   notification_preferences JSONB NOT NULL DEFAULT '{"email":{"invitations":true,"reminders":true,"updates":true,"digest":"weekly"},"sms":{"urgentOnly":false},"push":{"enabled":false}}',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -397,6 +426,7 @@ CREATE TABLE users (
   host_user_id UUID REFERENCES users(id),
   deleted_at TIMESTAMP,
   CONSTRAINT valid_email CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$'),
+  CONSTRAINT valid_preferred_contact_method CHECK (preferred_contact_method IN ('EMAIL', 'PHONE', 'BOTH')),
   CONSTRAINT valid_role CHECK (role IN ('ORGANIZER', 'FAMILY_MEMBER', 'GUEST')),
   CONSTRAINT valid_status CHECK (status IN ('PENDING', 'ACTIVE', 'INACTIVE', 'SUSPENDED')),
   CONSTRAINT valid_language CHECK (preferred_language ~ '^[a-z]{2}$')
@@ -444,3 +474,9 @@ CREATE INDEX idx_users_created ON users(created_at);
 - [Accommodation](./accommodation.md) - Lodging booked by users
 - [Meal](./meal.md) - Meal preferences and voting
 - [Expense](./expense.md) - Expenses paid by users
+
+## Related Value Objects
+- [ContactInfo](../value-objects/contact-info.md) - `contactInfo`
+- [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
+- [AllergenInfo](../value-objects/allergen-info.md) - `allergens`
+- [AccessibilityNeeds](../value-objects/accessibility-needs.md) - `accessibilityNeeds`

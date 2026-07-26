@@ -39,6 +39,8 @@
       href: value-objects/contact-info.md
     - name: DietaryRestriction
       href: value-objects/dietary-restriction.md
+    - name: AllergenInfo
+      href: value-objects/allergen-info.md
     - name: MealTime
       href: value-objects/meal-time.md
     - name: Quantity

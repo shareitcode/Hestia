@@ -10,16 +10,15 @@ The Event entity represents a cousinade (family reunion) gathering. It serves as
 | id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
 | name | String | Yes | - | 3-200 chars | Event name/title |
 | description | String | No | null | Max 2000 chars | Detailed event description |
-| startDate | Date | Yes | - | Future date | Event start date |
-| endDate | Date | Yes | - | >= startDate | Event end date |
+| dateRange | [DateRange](../value-objects/date-range.md) | Yes | - | `startDate` future date, `endDate` >= `startDate` | Event start/end dates |
 | location | String | Yes | - | 3-500 chars | Venue location |
 | imageUrl | String | No | null | Valid URL | Event banner/image |
-| rsvpDeadline | DateTime | Yes | - | < startDate | RSVP response deadline |
+| rsvpDeadline | DateTime | Yes | - | < dateRange.startDate | RSVP response deadline |
 | status | Enum | Yes | DRAFT | See States | Event lifecycle status |
 | organizerId | UUID | Yes | - | Valid User ID | Primary event organizer |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
-| budget | Decimal | No | null | >= 0 | Total event budget |
+| budget | [Money](../value-objects/money.md) | No | null | amount >= 0 | Total event budget |
 | maxAttendees | Integer | No | null | > 0 | Maximum capacity (if any) |
 | reminderSchedule | JSON | No | Default schedule | Valid schedule | Automatic reminder configuration |
 | lateRsvpWindowDays | Integer | No | 7 | 1–30 | Days before event start that NO_RESPONSE guests can still submit a late RSVP |
@@ -140,14 +139,14 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Negative if past deadline
 
 ### daysUntilEvent
-- Calculation: `startDate - currentDate`
+- Calculation: `dateRange.startDate - currentDate`
 
 ### totalBudgetSpent
-- Sum of all expenses
-- Calculation: `SUM(expenses.amount) WHERE eventId = ?`
+- Sum of all expenses (must share `budget.currency`)
+- Calculation: `SUM(expenses.amount.amount) WHERE eventId = ? AND expenses.amount.currency = budget.currency`
 
 ### budgetRemaining
-- Calculation: `budget - totalBudgetSpent`
+- Calculation: `budget.subtract(Money(totalBudgetSpent, budget.currency))`
 - Null if budget not set
 
 ## Validation Rules
@@ -159,10 +158,9 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - No special characters except: -.,!&'
 
 ### VR-E-002: Date Validation
-- startDate and endDate required
-- Both must be valid dates
-- endDate >= startDate
-- startDate should be in the future for new events
+- `dateRange` required
+- Enforced by [DateRange](../value-objects/date-range.md) validation (endDate >= startDate)
+- `dateRange.startDate` should be in the future for new events
 
 ### VR-E-003: Location Validation
 - Required field
@@ -171,7 +169,7 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 
 ### VR-E-004: RSVP Deadline Validation
 - Required field
-- Must be before startDate
+- Must be before `dateRange.startDate`
 - Should be at least 24 hours before start
 - Recommended: 7-30 days before start
 
@@ -181,8 +179,8 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Recommended size: Max 5MB, 1200x630px
 
 ### VR-E-006: Status Transition Validation
-- Cannot transition to ACTIVE before startDate
-- Cannot transition to COMPLETED before endDate
+- Cannot transition to ACTIVE before `dateRange.startDate`
+- Cannot transition to COMPLETED before `dateRange.endDate`
 - Cannot modify ARCHIVED events
 
 ## Domain Events
@@ -196,8 +194,10 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
   "data": {
     "eventId": "uuid",
     "name": "Summer Cousinade 2024",
-    "startDate": "2024-07-12",
-    "endDate": "2024-07-14",
+    "dateRange": {
+      "startDate": "2024-07-12",
+      "endDate": "2024-07-14"
+    },
     "organizerId": "uuid"
   }
 }
@@ -297,8 +297,10 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
   "id": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "name": "Summer Cousinade 2024",
   "description": "Our annual summer family reunion at the lake house. Three days of fun, food, and family bonding!",
-  "startDate": "2024-07-12",
-  "endDate": "2024-07-14",
+  "dateRange": {
+    "startDate": "2024-07-12",
+    "endDate": "2024-07-14"
+  },
   "location": "Lac de Sainte-Croix, 04500 Moustiers-Sainte-Marie, France",
   "imageUrl": "https://example.com/events/summer2024-banner.jpg",
   "rsvpDeadline": "2024-06-28T23:59:59Z",
@@ -306,7 +308,10 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
   "organizerId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "createdAt": "2024-02-15T10:30:00Z",
   "updatedAt": "2024-02-20T14:45:00Z",
-  "budget": 2000.00,
+  "budget": {
+    "amount": 2000.00,
+    "currency": "EUR"
+  },
   "maxAttendees": 50,
   "reminderSchedule": {
     "enabled": true,
@@ -344,8 +349,10 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 {
   "id": "f5c4d3e2-6b7a-5f9e-0d8c-2b3c4d5e6f7g",
   "name": "Winter Cousinade 2024",
-  "startDate": "2024-12-20",
-  "endDate": "2024-12-22",
+  "dateRange": {
+    "startDate": "2024-12-20",
+    "endDate": "2024-12-22"
+  },
   "location": "Mountain Chalet, Alps",
   "rsvpDeadline": "2024-12-06T23:59:59Z",
   "status": "DRAFT",
@@ -358,6 +365,7 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 ## Implementation Notes
 
 ### Database Schema
+> `dateRange` and `budget` are value objects at the domain layer; persisted as normalized columns below.
 ```sql
 CREATE TABLE events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -372,7 +380,8 @@ CREATE TABLE events (
   organizer_id UUID NOT NULL REFERENCES users(id),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  budget DECIMAL(10,2),
+  budget_amount DECIMAL(10,2),
+  budget_currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
   max_attendees INTEGER,
   reminder_schedule JSONB,
   late_rsvp_window_days INTEGER NOT NULL DEFAULT 7,
@@ -380,7 +389,7 @@ CREATE TABLE events (
   CONSTRAINT valid_dates CHECK (end_date >= start_date),
   CONSTRAINT valid_late_rsvp_window CHECK (late_rsvp_window_days BETWEEN 1 AND 30),
   CONSTRAINT valid_deadline CHECK (rsvp_deadline < start_date),
-  CONSTRAINT valid_budget CHECK (budget IS NULL OR budget >= 0),
+  CONSTRAINT valid_budget CHECK (budget_amount IS NULL OR budget_amount >= 0),
   CONSTRAINT valid_capacity CHECK (max_attendees IS NULL OR max_attendees > 0),
   CONSTRAINT valid_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'ARCHIVED'))
 );
@@ -416,3 +425,7 @@ CREATE INDEX idx_events_deadline ON events(rsvp_deadline);
 - [Accommodation](./accommodation.md) - Lodging arrangements
 - [Meal](./meal.md) - Food planning and scheduling
 - [Expense](./expense.md) - Cost tracking and sharing
+
+## Related Value Objects
+- [DateRange](../value-objects/date-range.md) - `dateRange`
+- [Money](../value-objects/money.md) - `budget`

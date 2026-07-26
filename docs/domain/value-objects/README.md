@@ -8,7 +8,8 @@ Value objects are immutable objects that represent descriptive aspects of the do
 - [Money](./money.md) - Amount with currency
 - [Address](./address.md) - Physical location
 - [ContactInfo](./contact-info.md) - Contact methods (email and/or phone)
-- [DietaryRestriction](./dietary-restriction.md) - Special dietary needs or allergies
+- [DietaryRestriction](./dietary-restriction.md) - Dietary patterns/preferences
+- [AllergenInfo](./allergen-info.md) - Specific food allergen and severity
 - [MealTime](./meal-time.md) - Specific date and time for a meal
 - [Quantity](./quantity.md) - Amount with units
 - [NightStay](./night-stay.md) - Nights a guest is staying

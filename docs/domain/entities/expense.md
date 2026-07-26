@@ -11,8 +11,7 @@ The Expense entity represents a cost incurred for an event, such as catering, ac
 | eventId | UUID | Yes | - | Valid Event ID | Associated event |
 | category | Enum | Yes | OTHER | See options | Expense category |
 | description | String | Yes | - | 3-500 chars | What was purchased |
-| amount | Decimal | Yes | - | > 0 | Total expense amount |
-| currency | String | Yes | EUR | ISO 4217 code | Currency code |
+| amount | [Money](../value-objects/money.md) | Yes | - | amount > 0 | Total expense amount and currency |
 | paidBy | UUID | Yes | - | Valid User ID | User who paid |
 | paidAt | Date | Yes | - | Valid date | Payment date |
 | paymentMethod | Enum | Yes | - | See options | How it was paid |
@@ -179,7 +178,7 @@ REFUNDED
 ### totalOwed
 - Sum of all expense shares (should equal amount)
 - Calculation: `SUM(expenseShares.amountDue)`
-- Validation check: should = expense.amount
+- Validation check: should = expense.amount.amount
 
 ### totalPaid
 - Sum of all payments received
@@ -188,17 +187,17 @@ REFUNDED
 
 ### remainingBalance
 - Outstanding amount not yet paid
-- Calculation: `amount - totalPaid`
+- Calculation: `amount.amount - totalPaid`
 - Zero when fully settled
 
 ### payerNetAmount
 - How much payer is owed after their share
-- Calculation: `amount - payerShare`
+- Calculation: `amount.amount - payerShare`
 - Example: Paid €100, share is €20, net = €80 owed to payer
 
 ### settlementStatus
 - Percentage of expense settled
-- Calculation: `(totalPaid / amount) * 100`
+- Calculation: `(totalPaid / amount.amount) * 100`
 - 100% = SETTLED, < 100% = PARTIALLY_SETTLED
 
 ### shareCount
@@ -208,16 +207,13 @@ REFUNDED
 
 ### perPersonCost
 - Average cost per attendee (equal split)
-- Calculation: `amount / attendeeCount`
+- Calculation: `amount.amount / attendeeCount`
 - Reference point even for custom splits
 
 ## Validation Rules
 
 ### VR-X-001: Amount Validation
-- Required field
-- Must be > 0
-- Max: 999,999.99 (sanity check)
-- Two decimal places for currency precision
+- `amount` is a [Money](../value-objects/money.md) value object; validated per its own rules (amount > 0, max 999,999.99 sanity check, 2 decimal places, valid ISO 4217 currency)
 
 ### VR-X-002: Description Validation
 - Required field
@@ -249,9 +245,8 @@ REFUNDED
 - Cannot be future date
 
 ### VR-X-007: Currency Validation
-- Must be valid ISO 4217 currency code
-- Default to event currency
-- Support: EUR, USD, GBP, CHF, etc.
+- Enforced by [Money](../value-objects/money.md): must be valid ISO 4217 code (EUR, USD, GBP, CHF, etc.)
+- Default to event currency (`event.budget.currency`) when not otherwise specified
 
 ## Domain Events
 
@@ -266,8 +261,10 @@ REFUNDED
     "eventId": "uuid",
     "category": "CATERING",
     "description": "Catering for Saturday Dinner",
-    "amount": 450.00,
-    "currency": "EUR",
+    "amount": {
+      "amount": 450.00,
+      "currency": "EUR"
+    },
     "paidBy": "user-uuid",
     "splitMethod": "WEIGHTED"
   }
@@ -283,7 +280,10 @@ REFUNDED
   "data": {
     "expenseId": "uuid",
     "approvedBy": "organizer-uuid",
-    "amount": 450.00,
+    "amount": {
+      "amount": 450.00,
+      "currency": "EUR"
+    },
     "shareCount": 28,
     "perPersonCost": 16.07
   }
@@ -305,7 +305,10 @@ REFUNDED
       { "userId": "uuid-3", "amountDue": 9.00, "type": "child" }
     ],
     "totalShares": 28,
-    "totalAmount": 450.00
+    "totalAmount": {
+      "amount": 450.00,
+      "currency": "EUR"
+    }
   }
 }
 ```
@@ -321,8 +324,11 @@ REFUNDED
     "expenseId": "uuid",
     "userId": "uuid",
     "amountPaid": 18.00,
-    "paymentMethod": "BANK_TRANSFER",
-    "paymentReference": "TXN123456",
+    "paymentReference": {
+      "method": "BANK_TRANSFER",
+      "referenceNumber": "TXN123456",
+      "timestamp": "2024-07-05T14:30:00Z"
+    },
     "remainingBalance": 234.00
   }
 }
@@ -336,7 +342,10 @@ REFUNDED
   "timestamp": "2024-07-15T10:00:00Z",
   "data": {
     "expenseId": "uuid",
-    "totalAmount": 450.00,
+    "totalAmount": {
+      "amount": 450.00,
+      "currency": "EUR"
+    },
     "totalPaid": 450.00,
     "settlementDuration": 14,
     "participantCount": 28,
@@ -353,7 +362,10 @@ REFUNDED
   "timestamp": "2024-07-20T11:00:00Z",
   "data": {
     "expenseId": "uuid",
-    "originalAmount": 450.00,
+    "originalAmount": {
+      "amount": 450.00,
+      "currency": "EUR"
+    },
     "refundedTo": "user-uuid",
     "reason": "Caterer cancelled, full refund received",
     "sharesReversed": 28
@@ -370,8 +382,10 @@ REFUNDED
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "category": "CATERING",
   "description": "Catering order for Saturday Dinner from Le Gourmet",
-  "amount": 450.00,
-  "currency": "EUR",
+  "amount": {
+    "amount": 450.00,
+    "currency": "EUR"
+  },
   "paidBy": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "paidAt": "2024-06-30",
   "paymentMethod": "CREDIT_CARD",
@@ -406,8 +420,10 @@ REFUNDED
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "category": "ACTIVITIES",
   "description": "Boat rental for lake tour",
-  "amount": 200.00,
-  "currency": "EUR",
+  "amount": {
+    "amount": 200.00,
+    "currency": "EUR"
+  },
   "paidBy": "b2c3d4e5-f6a7-8901-bcde-f2345678901a",
   "paidAt": "2024-07-13",
   "paymentMethod": "CASH",
@@ -435,8 +451,10 @@ REFUNDED
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "category": "SUPPLIES",
   "description": "Groceries for breakfast ingredients",
-  "amount": 85.50,
-  "currency": "EUR",
+  "amount": {
+    "amount": 85.50,
+    "currency": "EUR"
+  },
   "paidBy": "c3d4e5f6-a7b8-9012-cdef-34567890123b",
   "paidAt": "2024-07-12",
   "paymentMethod": "CREDIT_CARD",
@@ -467,8 +485,10 @@ REFUNDED
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "category": "TRANSPORTATION",
   "description": "Gas for grocery runs and errands",
-  "amount": 60.00,
-  "currency": "EUR",
+  "amount": {
+    "amount": 60.00,
+    "currency": "EUR"
+  },
   "paidBy": "d4e5f6a7-b8c9-0123-def4-567890abcdef",
   "paidAt": "2024-07-14",
   "paymentMethod": "CASH",
@@ -496,8 +516,10 @@ REFUNDED
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "category": "ACCOMMODATION",
   "description": "Cleaning service for rental house",
-  "amount": 150.00,
-  "currency": "EUR",
+  "amount": {
+    "amount": 150.00,
+    "currency": "EUR"
+  },
   "paidBy": "e5f6a7b8-c9d0-1234-ef56-7890abcdef12",
   "paidAt": "2024-07-15",
   "paymentMethod": "BANK_TRANSFER",
@@ -531,6 +553,7 @@ REFUNDED
 ## Implementation Notes
 
 ### Database Schema
+> `amount` is a [Money](../value-objects/money.md) value object at the domain layer; persisted as the `amount`/`currency` column pair below (unchanged from prior schema — already normalized).
 ```sql
 CREATE TABLE expenses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -606,7 +629,7 @@ function calculateExpenseShares(expense, attendees) {
   
   switch (expense.splitMethod) {
     case 'EQUAL':
-      const perPerson = expense.amount / attendees.length;
+      const perPerson = expense.amount.amount / attendees.length;
       attendees.forEach(user => {
         shares.push({ userId: user.id, amountDue: perPerson });
       });
@@ -617,7 +640,7 @@ function calculateExpenseShares(expense, attendees) {
       const totalUnits = attendees.reduce((sum, user) => {
         return sum + (user.isAdult ? adultShare : childShare);
       }, 0);
-      const unitCost = expense.amount / totalUnits;
+      const unitCost = expense.amount.amount / totalUnits;
       attendees.forEach(user => {
         const units = user.isAdult ? adultShare : childShare;
         shares.push({ userId: user.id, amountDue: unitCost * units });
@@ -655,7 +678,7 @@ function optimizeSettlement(expenses, users) {
   
   expenses.forEach(expense => {
     // Add what user paid
-    balances[expense.paidBy] += expense.amount;
+    balances[expense.paidBy] += expense.amount.amount;
     
     // Subtract what user owes
     expense.shares.forEach(share => {
@@ -680,7 +703,7 @@ function optimizeSettlement(expenses, users) {
 function shouldAutoApprove(expense, event) {
   const APPROVAL_THRESHOLD = 100.00;
   
-  if (expense.amount <= APPROVAL_THRESHOLD) {
+  if (expense.amount.amount <= APPROVAL_THRESHOLD) {
     return true;
   }
   
@@ -728,3 +751,7 @@ function generateSettlementReport(eventId) {
 - [User](./user.md) - Users paying and sharing expenses
 - [Meal](./meal.md) - Catering costs linked to meals
 - [Accommodation](./accommodation.md) - Lodging costs
+
+## Related Value Objects
+- [Money](../value-objects/money.md) - `amount`
+- [PaymentReference](../value-objects/payment-reference.md) - Used in the `SharePaid` domain event payload

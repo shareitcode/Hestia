@@ -10,25 +10,23 @@ The Meal entity represents a scheduled dining event during a cousinade, such as 
 | id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
 | eventId | UUID | Yes | - | Valid Event ID | Associated event |
 | name | String | Yes | - | 3-100 chars | Meal name/title |
-| mealType | Enum | Yes | - | See options | Category of meal |
-| scheduledDate | Date | Yes | - | Within event dates | Date of meal |
-| scheduledTime | Time | Yes | - | Valid time | Meal start time |
+| mealTime | [MealTime](../value-objects/meal-time.md) | Yes | - | Date within event dates; time valid | Scheduled date, time, and meal type category (breakfast/lunch/dinner/etc.) |
 | location | String | No | null | Max 200 chars | Where meal takes place |
 | description | String | No | null | Max 1000 chars | Meal details/theme |
 | isOptional | Boolean | Yes | false | - | Attendance optional |
-| cateringBudget | Decimal | No | null | >= 0 | Budget allocated |
+| cateringBudget | [Money](../value-objects/money.md) | No | null | amount >= 0 | Budget allocated |
 | estimatedAttendees | Integer | No | null | >= 0 | Expected guest count |
 | actualAttendees | Integer | No | null | >= 0 | Final count (post-event) |
 | status | Enum | Yes | PLANNING | See States | Meal planning status |
 | menuPublished | Boolean | Yes | false | - | Menu visible to guests |
 | votingEnabled | Boolean | Yes | true | - | Guests can vote |
-| votingDeadline | DateTime | No | null | < scheduledDateTime | Voting cutoff |
+| votingDeadline | DateTime | No | null | < mealTime | Voting cutoff |
 | contributionsEnabled | Boolean | Yes | true | - | Guests can bring items |
 | portionStandards | JSON | No | Default | Valid schema | Serving sizes config |
 | dietaryAccommodations | JSON | No | {} | Valid schema | Special diet tracking |
 | notes | String | No | null | Max 2000 chars | Organizer notes |
 | cateringLockedAt | DateTime | No | null | - | Timestamp when catering was automatically locked at RSVP deadline |
-| lockedQuantitiesSnapshot | JSON | No | null | Valid schema | Frozen quantity snapshot taken at catering lock time — used for shopping list and cost calculations |
+| lockedQuantitiesSnapshot | Array of `{ item: String, quantity: [Quantity](../value-objects/quantity.md) }` | No | null | Valid schema | Frozen quantity snapshot taken at catering lock time — used for shopping list and cost calculations |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
 
@@ -90,9 +88,9 @@ CANCELLED
 ## Business Rules
 
 ### BR-M-001: Meal Scheduling
-- scheduledDate must be within event date range
+- mealTime.date must be within event date range
 - Multiple meals can occur on same day
-- scheduledTime must be reasonable for mealType:
+- mealTime.time must be reasonable for mealTime.mealType:
   - BREAKFAST: 6-11 AM
   - LUNCH: 11 AM-3 PM
   - DINNER: 5-11 PM
@@ -222,13 +220,13 @@ CANCELLED
 - Should be descriptive (e.g., "Friday Welcome Dinner", "Saturday Breakfast")
 
 ### VR-M-002: Date/Time Validation
-- scheduledDate must be within event.startDate and event.endDate
-- scheduledTime should align with mealType expectations
-- If votingDeadline set, must be < scheduledDateTime
+- mealTime.date must be within event.dateRange (event.dateRange.startDate and event.dateRange.endDate)
+- mealTime.time should align with mealTime.mealType expectations
+- If votingDeadline set, must be < mealTime's combined date/time
 
 ### VR-M-003: Budget Validation
-- If set, must be >= 0
-- Warning if totalCateringCost > cateringBudget
+- If set, cateringBudget.amount must be >= 0
+- Warning if totalCateringCost > cateringBudget.amount
 - Recommended buffer: 10-15% over estimated cost
 
 ### VR-M-004: Attendee Count Validation
@@ -258,9 +256,11 @@ CANCELLED
     "mealId": "uuid",
     "eventId": "uuid",
     "name": "Saturday Dinner",
-    "mealType": "DINNER",
-    "scheduledDate": "2024-07-13",
-    "scheduledTime": "19:00"
+    "mealTime": {
+      "date": "2024-07-13",
+      "time": "19:00",
+      "mealType": "DINNER"
+    }
   }
 }
 ```
@@ -348,13 +348,13 @@ CANCELLED
     "triggeredBy": "RsvpDeadlinePassed",
     "confirmedAttendees": 28,
     "bufferAttendees": 31,
-    "lockedQuantitiesSnapshot": {
-      "protein_kg": 7.0,
-      "carbs_kg": 4.2,
-      "vegetables_kg": 4.5,
-      "desserts_units": 30,
-      "wine_bottles": 12
-    }
+    "lockedQuantitiesSnapshot": [
+      { "item": "protein", "quantity": { "amount": 7.0, "unit": "KILOGRAMS" } },
+      { "item": "carbs", "quantity": { "amount": 4.2, "unit": "KILOGRAMS" } },
+      { "item": "vegetables", "quantity": { "amount": 4.5, "unit": "KILOGRAMS" } },
+      { "item": "desserts", "quantity": { "amount": 30, "unit": "PIECES" } },
+      { "item": "wine", "quantity": { "amount": 12, "unit": "BOTTLES" } }
+    ]
   }
 }
 ```
@@ -383,13 +383,15 @@ CANCELLED
   "id": "meal-12345678-1234-5678-1234-567812345678",
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "name": "Friday Welcome Dinner",
-  "mealType": "DINNER",
-  "scheduledDate": "2024-07-12",
-  "scheduledTime": "19:00:00",
+  "mealTime": {
+    "date": "2024-07-12",
+    "time": "19:00:00",
+    "mealType": "DINNER"
+  },
   "location": "Father's House - Patio",
   "description": "Casual welcome dinner to kick off the weekend. Grilled meats and salads.",
   "isOptional": false,
-  "cateringBudget": 500.00,
+  "cateringBudget": { "amount": 500.00, "currency": "EUR" },
   "estimatedAttendees": null,
   "actualAttendees": null,
   "status": "PLANNING",
@@ -426,13 +428,15 @@ CANCELLED
   "id": "meal-23456789-2345-6789-2345-678923456789",
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "name": "Saturday Grand Dinner",
-  "mealType": "DINNER",
-  "scheduledDate": "2024-07-13",
-  "scheduledTime": "19:30:00",
+  "mealTime": {
+    "date": "2024-07-13",
+    "time": "19:30:00",
+    "mealType": "DINNER"
+  },
   "location": "Uncle's House - Dining Hall",
   "description": "Main event dinner with full catered menu. Formal attire optional.",
   "isOptional": false,
-  "cateringBudget": 800.00,
+  "cateringBudget": { "amount": 800.00, "currency": "EUR" },
   "estimatedAttendees": 30,
   "actualAttendees": null,
   "status": "VOTING_OPEN",
@@ -475,13 +479,15 @@ CANCELLED
   "id": "meal-34567890-3456-7890-3456-789034567890",
   "eventId": "e4b3c2d1-5a6f-4e8d-9c7b-1a2b3c4d5e6f",
   "name": "Sunday Brunch",
-  "mealType": "BRUNCH",
-  "scheduledDate": "2024-07-14",
-  "scheduledTime": "11:00:00",
+  "mealTime": {
+    "date": "2024-07-14",
+    "time": "11:00:00",
+    "mealType": "BRUNCH"
+  },
   "location": "Father's House - Garden",
   "description": "Farewell brunch before everyone departs. Casual and relaxed.",
   "isOptional": true,
-  "cateringBudget": 400.00,
+  "cateringBudget": { "amount": 400.00, "currency": "EUR" },
   "estimatedAttendees": 25,
   "actualAttendees": null,
   "status": "FINALIZED",
@@ -521,6 +527,7 @@ CANCELLED
 ## Implementation Notes
 
 ### Database Schema
+> `mealTime` ([MealTime](../value-objects/meal-time.md)) is persisted as normalized `meal_type`/`scheduled_date`/`scheduled_time` columns; `cateringBudget` ([Money](../value-objects/money.md)) is persisted as `catering_budget`/`catering_budget_currency` columns; `lockedQuantitiesSnapshot` (array of [Quantity](../value-objects/quantity.md)) is persisted as JSONB.
 ```sql
 CREATE TABLE meals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -533,6 +540,7 @@ CREATE TABLE meals (
   description TEXT,
   is_optional BOOLEAN NOT NULL DEFAULT FALSE,
   catering_budget DECIMAL(10,2),
+  catering_budget_currency VARCHAR(3) DEFAULT 'EUR',
   estimated_attendees INTEGER,
   actual_attendees INTEGER,
   status VARCHAR(20) NOT NULL DEFAULT 'PLANNING',
@@ -670,3 +678,8 @@ function calculateMealQuantities(meal, attendees) {
 - [RSVP](./rsvp.md) - Attendance tracking per meal
 - [User](./user.md) - Guests voting and contributing
 - [Expense](./expense.md) - Catering costs
+
+## Related Value Objects
+- [MealTime](../value-objects/meal-time.md) - `mealTime`
+- [Money](../value-objects/money.md) - `cateringBudget`
+- [Quantity](../value-objects/quantity.md) - Used within `lockedQuantitiesSnapshot`

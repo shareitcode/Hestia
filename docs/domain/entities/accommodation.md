@@ -237,7 +237,7 @@ RESERVED    BLOCKED (maintenance/unavailable)
     "bookingId": "uuid",
     "accommodationId": "uuid",
     "userId": "uuid",
-    "nights": ["2024-07-12", "2024-07-13"],
+    "nightStay": { "nights": ["2024-07-12", "2024-07-13"] },
     "guestCount": 2,
     "remainingCapacity": 0
   }
@@ -270,7 +270,7 @@ RESERVED    BLOCKED (maintenance/unavailable)
     "bookingId": "uuid",
     "accommodationId": "uuid",
     "userId": "uuid",
-    "nights": ["2024-07-12"],
+    "nightStay": { "nights": ["2024-07-12"] },
     "reason": "Changed arrival date",
     "accommodationNowAvailable": true
   }
@@ -514,6 +514,8 @@ CREATE TABLE accommodations (
 );
 
 -- Nightly bookings
+-- Domain-level bookings are conceptually a NightStay value object (see ../value-objects/night-stay.md),
+-- but persisted as one row per night for correct relational querying/availability checks (not primitive obsession).
 CREATE TABLE accommodation_bookings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   accommodation_id UUID NOT NULL REFERENCES accommodations(id) ON DELETE CASCADE,
@@ -624,3 +626,6 @@ WHERE status = 'CONFIRMED'
 - [Event](./event.md) - Event these accommodations belong to
 - [User](./user.md) - Guests booking accommodations
 - [RSVP](./rsvp.md) - RSVP linked to booking
+
+## Related Value Objects
+- [NightStay](../value-objects/night-stay.md) - Used in `AccommodationBooked` and `BookingCancelled` domain event payloads (persisted as one row per night in `accommodation_bookings`)

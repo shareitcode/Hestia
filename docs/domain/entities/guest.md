@@ -12,16 +12,15 @@ The Guest entity represents an additional attendee invited by a family member (a
 | invitedByUserId | UUID | Yes | - | Valid User ID | Family member who invited this guest (host) |
 | hostRsvpId | UUID | Yes | - | Valid RSVP ID | The host family member's RSVP |
 | invitationMode | Enum | Yes | PROXY | DIRECT, PROXY | How the guest was added |
-| email | String | No | null | Valid email | Guest email (required for DIRECT mode) |
+| contactInfo | [ContactInfo](../value-objects/contact-info.md) | No | null | Required (email) when invitationMode = DIRECT; null when PROXY | Guest contact info |
 | firstName | String | Yes | - | 1-100 chars | Guest first name |
 | lastName | String | Yes | - | 1-100 chars | Guest last name |
 | dateOfBirth | Date | No | null | Past date | For age tier calculation |
 | status | Enum | Yes | PENDING | Same as RSVPStatus | RSVP status (PENDING, ACCEPTED, DECLINED, NO_RESPONSE, LATE_RESPONSE, CONFIRMED) |
-| dietaryRestrictions | String[] | No | [] | Max 20 items | Guest's own dietary needs |
-| allergens | String[] | No | [] | Max 20 items | Guest's allergens |
-| arrivalDate | DateTime | No | null | Inherits from host by default | Guest arrival date |
-| departureDate | DateTime | No | null | Inherits from host by default | Guest departure date |
-| datesOverride | Boolean | Yes | false | - | When false, arrival/departure mirrors the host; when true, guest has custom dates |
+| dietaryRestrictions | [DietaryRestriction](../value-objects/dietary-restriction.md)[] | No | [] | Max 20 items | Guest's own dietary needs |
+| allergens | [AllergenInfo](../value-objects/allergen-info.md)[] | No | [] | Max 20 items | Guest's allergens |
+| stayDates | [DateRange](../value-objects/date-range.md) | No | null | Inherits from host by default | Guest arrival/departure period |
+| datesOverride | Boolean | Yes | false | - | When false, `stayDates` mirrors the host; when true, guest has custom `stayDates` |
 | submittedAt | DateTime | No | null | - | When guest RSVP was submitted |
 | isLateResponse | Boolean | Yes | false | - | Whether submitted after RSVP deadline |
 | mealPreferences | JSON | No | {} | Valid schema | Meal-by-meal attendance (same format as RSVP.mealPreferences) |
@@ -74,14 +73,14 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Guests never pay directly; all costs are attributed to the host's expense share
 
 ### BR-G-005: Default Dates
-- Guest arrival/departure defaults to the host family member's dates (datesOverride = false)
+- Guest `stayDates` defaults to the host family member's `stayDates` (datesOverride = false)
 - The system displays: "Your guest will be counted with the same arrival/departure schedule as you"
-- The host (or guest in DIRECT mode) can override dates by setting datesOverride = true
+- The host (or guest in DIRECT mode) can override dates by setting datesOverride = true and providing a custom `stayDates`
 
 ### BR-G-006: Invitation Mode Exclusivity
-- DIRECT mode requires a valid email address
-- PROXY mode must have no email
-- A guest can be converted from PROXY to DIRECT by providing an email (GuestModeConverted event)
+- DIRECT mode requires a valid `contactInfo.email`
+- PROXY mode must have no `contactInfo` (null)
+- A guest can be converted from PROXY to DIRECT by providing `contactInfo.email` (GuestModeConverted event)
 - On conversion, existing RSVP data is preserved; the guest takes over management of their own RSVP
 
 ### BR-G-007: Direct Mode RSVP Ownership
@@ -119,18 +118,18 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Used for meal portioning calculations
 
 ### effectiveArrivalDate
-- Returns arrivalDate if datesOverride is true, otherwise the host's arrivalDate
-- Calculation: `datesOverride ? arrivalDate : hostRsvp.arrivalDate`
+- Returns `stayDates.startDate` if datesOverride is true, otherwise the host's `stayDates.startDate`
+- Calculation: `datesOverride ? stayDates.startDate : hostRsvp.stayDates.startDate`
 
 ### effectiveDepartureDate
-- Returns departureDate if datesOverride is true, otherwise the host's departureDate
-- Calculation: `datesOverride ? departureDate : hostRsvp.departureDate`
+- Returns `stayDates.endDate` if datesOverride is true, otherwise the host's `stayDates.endDate`
+- Calculation: `datesOverride ? stayDates.endDate : hostRsvp.stayDates.endDate`
 
 ## Validation Rules
 
-### VR-G-001: Email Validation
-- Required when invitationMode = DIRECT; must be absent (null) when invitationMode = PROXY
-- Must match RFC 5322 email format
+### VR-G-001: Contact Info Validation
+- `contactInfo.email` required when invitationMode = DIRECT; `contactInfo` must be null when invitationMode = PROXY
+- Email must match RFC 5322 format
 - Max length: 254 characters
 
 ### VR-G-002: Name Validation
@@ -143,14 +142,14 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Maximum age: 120 years (sanity check)
 
 ### VR-G-004: Dietary Restrictions / Allergens Validation
-- Array of strings, max 20 items each
-- Each item: 1-100 characters
+- `dietaryRestrictions`: array of [DietaryRestriction](../value-objects/dietary-restriction.md), max 20 items
+- `allergens`: array of [AllergenInfo](../value-objects/allergen-info.md), max 20 items
 
 ### VR-G-005: Arrival/Departure Date Validation
 - Applies only when datesOverride = true
-- arrivalDate must be >= event.startDate
-- departureDate must be <= event.endDate
-- departureDate must be >= arrivalDate
+- `stayDates.startDate` must be >= event.startDate
+- `stayDates.endDate` must be <= event.endDate
+- Enforced by [DateRange](../value-objects/date-range.md) validation (endDate >= startDate)
 
 ### VR-G-006: Status Validation
 - Must be one of: PENDING, ACCEPTED, DECLINED, NO_RESPONSE, LATE_RESPONSE, CONFIRMED
@@ -202,10 +201,14 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
     "eventId": "evt-uuid-001",
     "linkedUserId": "e5f6a7b8-c9d0-1234-efab-567890123456",
     "status": "ACCEPTED",
-    "arrivalDate": "2024-07-20T15:00:00Z",
-    "departureDate": "2024-07-22T11:00:00Z",
+    "stayDates": {
+      "startDate": "2024-07-20T15:00:00Z",
+      "endDate": "2024-07-22T11:00:00Z"
+    },
     "datesOverride": true,
-    "dietaryRestrictions": ["vegan"],
+    "dietaryRestrictions": [
+      { "type": "VEGAN", "severity": "INFO" }
+    ],
     "allergens": [],
     "mealPreferences": {
       "dinner-2024-07-20": true,
@@ -231,7 +234,10 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
     "invitedByUserId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "previousMode": "PROXY",
     "newMode": "DIRECT",
-    "email": "claire.moreau@example.com",
+    "contactInfo": {
+      "email": "claire.moreau@example.com",
+      "preferredMethod": "EMAIL"
+    },
     "existingRsvpDataPreserved": true
   }
 }
@@ -247,15 +253,16 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "invitedByUserId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "hostRsvpId": "rsvp-uuid-001",
   "invitationMode": "PROXY",
-  "email": null,
+  "contactInfo": null,
   "firstName": "Luc",
   "lastName": "Bernard",
   "dateOfBirth": "1990-04-12",
   "status": "ACCEPTED",
   "dietaryRestrictions": [],
-  "allergens": ["peanuts"],
-  "arrivalDate": null,
-  "departureDate": null,
+  "allergens": [
+    { "type": "PEANUTS", "severity": "WARNING" }
+  ],
+  "stayDates": null,
   "datesOverride": false,
   "submittedAt": "2024-03-10T15:00:00Z",
   "isLateResponse": false,
@@ -279,15 +286,22 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "invitedByUserId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "hostRsvpId": "rsvp-uuid-001",
   "invitationMode": "DIRECT",
-  "email": "claire.moreau@example.com",
+  "contactInfo": {
+    "email": "claire.moreau@example.com",
+    "preferredMethod": "EMAIL"
+  },
   "firstName": "Claire",
   "lastName": "Moreau",
   "dateOfBirth": "1988-11-30",
   "status": "ACCEPTED",
-  "dietaryRestrictions": ["gluten-free"],
+  "dietaryRestrictions": [
+    { "type": "GLUTEN_FREE", "severity": "WARNING" }
+  ],
   "allergens": [],
-  "arrivalDate": "2024-07-20T18:00:00Z",
-  "departureDate": "2024-07-22T10:00:00Z",
+  "stayDates": {
+    "startDate": "2024-07-20T18:00:00Z",
+    "endDate": "2024-07-22T10:00:00Z"
+  },
   "datesOverride": true,
   "submittedAt": "2024-03-15T09:45:00Z",
   "isLateResponse": false,
@@ -306,6 +320,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 ## Implementation Notes
 
 ### Database Schema
+> `contactInfo`, `stayDates`, `dietaryRestrictions`, and `allergens` are value objects at the domain layer; persisted as normalized columns (`contactInfo` owned type) or JSONB (collections and `stayDates`).
 ```sql
 CREATE TABLE guests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -314,14 +329,15 @@ CREATE TABLE guests (
   host_rsvp_id UUID NOT NULL REFERENCES rsvps(id) ON DELETE CASCADE,
   invitation_mode VARCHAR(10) NOT NULL DEFAULT 'PROXY',
   email VARCHAR(254),
+  preferred_contact_method VARCHAR(10),
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   date_of_birth DATE,
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-  dietary_restrictions TEXT[],
-  allergens TEXT[],
-  arrival_date TIMESTAMP,
-  departure_date TIMESTAMP,
+  dietary_restrictions JSONB NOT NULL DEFAULT '[]',
+  allergens JSONB NOT NULL DEFAULT '[]',
+  stay_start_date TIMESTAMP,
+  stay_end_date TIMESTAMP,
   dates_override BOOLEAN NOT NULL DEFAULT FALSE,
   submitted_at TIMESTAMP,
   is_late_response BOOLEAN NOT NULL DEFAULT FALSE,
@@ -332,7 +348,7 @@ CREATE TABLE guests (
   CONSTRAINT valid_invitation_mode CHECK (invitation_mode IN ('DIRECT', 'PROXY')),
   CONSTRAINT valid_status CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'NO_RESPONSE', 'LATE_RESPONSE', 'CONFIRMED')),
   CONSTRAINT direct_mode_requires_email CHECK (invitation_mode != 'DIRECT' OR email IS NOT NULL),
-  CONSTRAINT valid_dates CHECK (arrival_date IS NULL OR departure_date IS NULL OR departure_date >= arrival_date)
+  CONSTRAINT valid_stay_dates CHECK (stay_start_date IS NULL OR stay_end_date IS NULL OR stay_end_date >= stay_start_date)
 );
 
 CREATE INDEX idx_guests_event ON guests(event_id);
@@ -343,7 +359,7 @@ CREATE INDEX idx_guests_linked_user ON guests(linked_user_id) WHERE linked_user_
 
 ### Key Design Decisions
 - **No separate guest_rsvps table**: Guest RSVP data is stored directly on the `guests` row to avoid unnecessary joins and keep the model simple. Guests are a subordinate aggregate of the host's RSVP.
-- **datesOverride flag**: Avoids storing null vs. explicit-null ambiguity for arrival/departure. When false, effective dates are always derived from the host's RSVP at query time.
+- **datesOverride flag**: Avoids storing null vs. explicit-null ambiguity for `stayDates`. When false, effective dates are always derived from the host's RSVP at query time.
 - **invitationMode immutability after DIRECT takeover**: Once GuestRSVPTakenOver fires, invitationMode is locked and hostRsvp write access is revoked for this guest record.
 
 ### Performance Considerations
@@ -356,3 +372,9 @@ CREATE INDEX idx_guests_linked_user ON guests(linked_user_id) WHERE linked_user_
 - [User](./user.md) - The host family member (invitedByUserId) and optional linked guest account (linkedUserId)
 - [RSVP](./rsvp.md) - The host family member's RSVP (hostRsvpId); shares RSVPStatus enum
 - [Invitation](./invitation.md) - Controls maxGuests limit (BR-G-001)
+
+## Related Value Objects
+- [ContactInfo](../value-objects/contact-info.md) - `contactInfo`
+- [DateRange](../value-objects/date-range.md) - `stayDates`
+- [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
+- [AllergenInfo](../value-objects/allergen-info.md) - `allergens`

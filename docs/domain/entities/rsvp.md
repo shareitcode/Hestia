@@ -14,11 +14,10 @@ The RSVP (Répondez S'il Vous Plaît) entity represents an attendee's response t
 | status | Enum | Yes | PENDING | See States | Response status |
 | guestCount | Integer | Yes | 0 | >= 0 | Number of additional guests |
 | totalAttendees | Integer | Yes | 1 | >= 1 | User + guests (calculated) |
-| arrivalDate | DateTime | No | null | >= event.startDate | Arrival date and time |
-| departureDate | DateTime | No | null | <= event.endDate | Departure date and time |
-| dietaryRestrictions | String[] | No | [] | Max 20 items | Dietary needs for user + guests |
-| allergens | String[] | No | [] | Max 20 items | Allergen information |
-| accessibilityNeeds | String | No | null | Max 1000 chars | Special accessibility requirements |
+| stayDates | [DateRange](../value-objects/date-range.md) | No | null | `startDate` >= event.startDate, `endDate` <= event.endDate | Arrival/departure period |
+| dietaryRestrictions | [DietaryRestriction](../value-objects/dietary-restriction.md)[] | No | [] | Max 20 items | Dietary needs for user + guests |
+| allergens | [AllergenInfo](../value-objects/allergen-info.md)[] | No | [] | Max 20 items | Allergen information |
+| accessibilityNeeds | [AccessibilityNeeds](../value-objects/accessibility-needs.md) | No | null | - | Special accessibility requirements |
 | comments | String | No | null | Max 2000 chars | Additional notes or requests |
 | submittedAt | DateTime | Yes | Current time | - | When RSVP was submitted |
 | modifiedAt | DateTime | No | null | - | Last modification timestamp |
@@ -70,9 +69,9 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - childrenCount + adultsCount should = totalAttendees (when specified)
 
 ### BR-R-003: Arrival/Departure Validation
-- arrivalDate must be >= event.startDate
-- departureDate must be <= event.endDate
-- departureDate must be >= arrivalDate
+- `stayDates.startDate` must be >= event.startDate
+- `stayDates.endDate` must be <= event.endDate
+- Enforced by [DateRange](../value-objects/date-range.md) validation (endDate >= startDate)
 - Can arrive/depart mid-event (not all days)
 
 ### BR-R-004: Late Response Handling
@@ -145,7 +144,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 
 ### nightsStaying
 - Number of nights between arrival and departure
-- Calculation: `DAYS_BETWEEN(arrivalDate, departureDate)`
+- Calculation: `stayDates.duration()`
 - Used for accommodation planning
 
 ### mealsAttending
@@ -179,9 +178,9 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Cannot exceed event remaining capacity
 
 ### VR-R-003: Date Validation
-- If provided, arrivalDate >= event.startDate
-- If provided, departureDate <= event.endDate
-- If both provided, departureDate >= arrivalDate
+- If provided, `stayDates.startDate` >= event.startDate
+- If provided, `stayDates.endDate` <= event.endDate
+- Enforced by [DateRange](../value-objects/date-range.md) validation (endDate >= startDate)
 - Recommended to provide for accommodation planning
 
 ### VR-R-004: Attendee Breakdown Validation
@@ -195,10 +194,8 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - Plain text, sanitize for XSS
 
 ### VR-R-006: Dietary Restrictions Validation
-- Array of strings
-- Max 20 items
-- Each item: 1-100 characters
-- Should align with predefined options when possible
+- `dietaryRestrictions`: array of [DietaryRestriction](../value-objects/dietary-restriction.md), max 20 items
+- `allergens`: array of [AllergenInfo](../value-objects/allergen-info.md), max 20 items
 
 ### VR-R-007: Meal Preferences Validation
 - JSON object with meal IDs as keys
@@ -238,7 +235,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
     "eventId": "uuid",
     "changes": {
       "guestCount": { "old": 2, "new": 3 },
-      "arrivalDate": { "old": "2024-07-12T18:00", "new": "2024-07-12T15:00" }
+      "stayDates.startDate": { "old": "2024-07-12T18:00", "new": "2024-07-12T15:00" }
     },
     "modificationCount": 2
   }
@@ -312,11 +309,22 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "status": "ACCEPTED",
   "guestCount": 2,
   "totalAttendees": 3,
-  "arrivalDate": "2024-07-12T15:00:00Z",
-  "departureDate": "2024-07-14T11:00:00Z",
-  "dietaryRestrictions": ["vegetarian", "lactose-intolerant", "none", "none"],
-  "allergens": ["peanuts"],
-  "accessibilityNeeds": "Wheelchair accessible room on ground floor",
+  "stayDates": {
+    "startDate": "2024-07-12T15:00:00Z",
+    "endDate": "2024-07-14T11:00:00Z"
+  },
+  "dietaryRestrictions": [
+    { "type": "VEGETARIAN", "severity": "INFO" },
+    { "type": "LACTOSE_INTOLERANT", "severity": "WARNING" }
+  ],
+  "allergens": [
+    { "type": "PEANUTS", "severity": "CRITICAL" }
+  ],
+  "accessibilityNeeds": {
+    "mobilityAssistance": true,
+    "medicalNeeds": "Wheelchair accessible room on ground floor",
+    "other": null
+  },
   "comments": "Looking forward to it! My kids are excited to see their cousins. We'll arrive Friday afternoon.",
   "submittedAt": "2024-02-22T09:15:00Z",
   "modifiedAt": "2024-03-15T14:30:00Z",
@@ -349,8 +357,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "status": "DECLINED",
   "guestCount": 0,
   "totalAttendees": 0,
-  "arrivalDate": null,
-  "departureDate": null,
+  "stayDates": null,
   "dietaryRestrictions": [],
   "allergens": [],
   "accessibilityNeeds": null,
@@ -379,8 +386,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "status": "NO_RESPONSE",
   "guestCount": 0,
   "totalAttendees": 1,
-  "arrivalDate": null,
-  "departureDate": null,
+  "stayDates": null,
   "dietaryRestrictions": [],
   "allergens": [],
   "accessibilityNeeds": null,
@@ -409,9 +415,13 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
   "status": "LATE_RESPONSE",
   "guestCount": 1,
   "totalAttendees": 2,
-  "arrivalDate": "2024-07-13T09:00:00Z",
-  "departureDate": "2024-07-14T17:00:00Z",
-  "dietaryRestrictions": ["gluten-free"],
+  "stayDates": {
+    "startDate": "2024-07-13T09:00:00Z",
+    "endDate": "2024-07-14T17:00:00Z"
+  },
+  "dietaryRestrictions": [
+    { "type": "GLUTEN_FREE", "severity": "WARNING" }
+  ],
   "allergens": [],
   "accessibilityNeeds": null,
   "comments": "Sorry for the late response! We can make it after all. Arriving Saturday morning.",
@@ -433,6 +443,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 ## Implementation Notes
 
 ### Database Schema
+> `stayDates`, `dietaryRestrictions`, `allergens`, and `accessibilityNeeds` are value objects at the domain layer; persisted as flattened columns / JSONB below.
 ```sql
 CREATE TABLE rsvps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -442,11 +453,11 @@ CREATE TABLE rsvps (
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
   guest_count INTEGER NOT NULL DEFAULT 0,
   total_attendees INTEGER NOT NULL DEFAULT 1,
-  arrival_date TIMESTAMP,
-  departure_date TIMESTAMP,
-  dietary_restrictions TEXT[],
-  allergens TEXT[],
-  accessibility_needs TEXT,
+  stay_start_date TIMESTAMP,
+  stay_end_date TIMESTAMP,
+  dietary_restrictions JSONB NOT NULL DEFAULT '[]',
+  allergens JSONB NOT NULL DEFAULT '[]',
+  accessibility_needs JSONB,
   comments TEXT,
   submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at TIMESTAMP,
@@ -466,9 +477,9 @@ CREATE TABLE rsvps (
     (children_count IS NULL AND adults_count IS NULL) OR 
     (children_count + adults_count = total_attendees)
   ),
-  CONSTRAINT valid_dates CHECK (
-    (arrival_date IS NULL OR departure_date IS NULL) OR 
-    (departure_date >= arrival_date)
+  CONSTRAINT valid_stay_dates CHECK (
+    (stay_start_date IS NULL OR stay_end_date IS NULL) OR 
+    (stay_end_date >= stay_start_date)
   ),
   CONSTRAINT valid_modification_count CHECK (modification_count >= 0)
 );
@@ -535,3 +546,9 @@ WHERE event_id = ? AND status IN ('ACCEPTED', 'LATE_RESPONSE', 'NO_RESPONSE');
 - [User](./user.md) - User submitting the RSVP
 - [Accommodation](./accommodation.md) - Lodging needs
 - [Meal](./meal.md) - Meal attendance and preferences
+
+## Related Value Objects
+- [DateRange](../value-objects/date-range.md) - `stayDates`
+- [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
+- [AllergenInfo](../value-objects/allergen-info.md) - `allergens`
+- [AccessibilityNeeds](../value-objects/accessibility-needs.md) - `accessibilityNeeds`
