@@ -26,7 +26,29 @@
       href: entities/application-settings.md
 
 - name: Value Objects
-  href: value-objects.md
+  items:
+    - name: Overview
+      href: value-objects/README.md
+    - name: DateRange
+      href: value-objects/date-range.md
+    - name: Money
+      href: value-objects/money.md
+    - name: Address
+      href: value-objects/address.md
+    - name: ContactInfo
+      href: value-objects/contact-info.md
+    - name: DietaryRestriction
+      href: value-objects/dietary-restriction.md
+    - name: MealTime
+      href: value-objects/meal-time.md
+    - name: Quantity
+      href: value-objects/quantity.md
+    - name: NightStay
+      href: value-objects/night-stay.md
+    - name: PaymentReference
+      href: value-objects/payment-reference.md
+    - name: AccessibilityNeeds
+      href: value-objects/accessibility-needs.md
 
 - name: Enumerations
   href: enums.md

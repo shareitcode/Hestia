@@ -407,6 +407,6 @@ When adding new values:
 ---
 
 ## Related Documentation
-- [Value Objects](./value-objects.md) - Value objects that use these enums
+- [Value Objects](./value-objects/README.md) - Value objects that use these enums
 - [Entities](./README.md) - Domain entities that use these enums
 - [Event Storming Workshop](./event-storming-workshop.md) - Business rules involving enum transitions

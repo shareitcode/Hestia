@@ -100,7 +100,18 @@ docs/domain/
 │   ├── meal.md
 │   ├── rsvp.md
 │   └── user.md
-├── value-objects.md
+├── value-objects/
+│   ├── README.md
+│   ├── date-range.md
+│   ├── money.md
+│   ├── address.md
+│   ├── contact-info.md
+│   ├── dietary-restriction.md
+│   ├── meal-time.md
+│   ├── quantity.md
+│   ├── night-stay.md
+│   ├── payment-reference.md
+│   └── accessibility-needs.md
 ├── enums.md
 ├── event-storming-workshop.md
 └── business-rules.md
