@@ -7,7 +7,7 @@ The User entity represents a person who can participate in cousinade events, eit
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
+| id | [UserId](../value-objects/user-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
 | contactInfo | [ContactInfo](../value-objects/contact-info.md) | Yes | - | `email` unique across users (BR-U-001) | Email and/or phone, with preferred contact method |
 | firstName | String | Yes | - | 1-100 chars | User's first name |
 | lastName | String | Yes | - | 1-100 chars | User's last name |
@@ -400,6 +400,7 @@ PENDING → ACTIVE → INACTIVE
 
 ### Database Schema
 > `contactInfo`, `dietaryRestrictions`, `allergens`, and `accessibilityNeeds` are value objects at the domain layer. EF Core maps `contactInfo` to normalized columns (owned type) and the collections/`accessibilityNeeds` to JSONB, shown below as their persisted shape.
+> **VO mapping note**: The `id` UUID column maps 1:1 to [UserId](../value-objects/user-id.md). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -480,3 +481,4 @@ CREATE INDEX idx_users_created ON users(created_at);
 - [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
 - [AllergenInfo](../value-objects/allergen-info.md) - `allergens`
 - [AccessibilityNeeds](../value-objects/accessibility-needs.md) - `accessibilityNeeds`
+- [UserId](../value-objects/user-id.md) - `id`

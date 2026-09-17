@@ -137,6 +137,8 @@ docs/domain/
 **Entities**: Accommodation (House, Room, Bed), RSVP (for attendance count)  
 **Operations**: Setup houses, assign beds, track occupancy
 
+> **Documentation gap**: `House` is referenced conceptually (and via `HouseId` — see [HouseId](./value-objects/house-id.md)) but does not yet have a dedicated entity file under `docs/domain/entities/`. Tracked as a follow-up, out of scope for the current UUID → Value Object migration.
+
 ### 4. Food & Meal Context
 **Purpose**: Plan meals, manage catering, track contributions  
 **Entities**: Meal, CateringItem, GuestContribution, RSVP (for meal attendance)  

@@ -7,9 +7,9 @@ The Accommodation entity represents a sleeping arrangement (bed, room, or spot) 
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| eventId | UUID | Yes | - | Valid Event ID | Associated event |
-| houseId | UUID | Yes | - | Valid House ID | Parent house |
+| id | [AccommodationId](../value-objects/accommodation-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Associated event |
+| houseId | [HouseId](../value-objects/house-id.md) | Yes | - | Valid House ID | Parent house |
 | roomName | String | Yes | - | 1-100 chars | Room identifier |
 | bedType | Enum | Yes | - | See options | Type of sleeping spot |
 | capacity | Integer | Yes | 1 | 1-4 | Max people in this spot |
@@ -20,7 +20,7 @@ The Accommodation entity represents a sleeping arrangement (bed, room, or spot) 
 | isAccessible | Boolean | Yes | false | - | Wheelchair accessible |
 | imageUrls | String[] | No | [] | Max 10 URLs | Room/bed photos |
 | bookingMode | Enum | Yes | OPEN | See options | Assignment method |
-| assignedToUserId | UUID | No | null | Valid User ID | Pre-assigned user (organizer mode) |
+| assignedToUserId | [UserId](../value-objects/user-id.md) | No | null | Valid User ID | Pre-assigned user (organizer mode) |
 | assignmentPriority | Integer | No | null | 1-10 | Priority level (1=highest) |
 | isAvailable | Boolean | Yes | true | - | Currently bookable |
 | notes | String | No | null | Max 1000 chars | Special instructions |
@@ -465,6 +465,8 @@ RESERVED    BLOCKED (maintenance/unavailable)
 ## Implementation Notes
 
 ### Database Schema
+
+> **VO mapping note**: `id`/`*_id` UUID columns below map 1:1 to the Identity Value Objects documented in [Related Value Objects](#related-value-objects) (e.g. `id` → `AccommodationId`, `event_id` → `EventId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 -- Houses (top-level container)
 CREATE TABLE houses (
@@ -629,3 +631,8 @@ WHERE status = 'CONFIRMED'
 
 ## Related Value Objects
 - [NightStay](../value-objects/night-stay.md) - Used in `AccommodationBooked` and `BookingCancelled` domain event payloads (persisted as one row per night in `accommodation_bookings`)
+- [AccommodationId](../value-objects/accommodation-id.md) - `id`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [HouseId](../value-objects/house-id.md) - `houseId` (see gap note in `HouseId` doc — no dedicated House entity file yet)
+- [UserId](../value-objects/user-id.md) - `assignedToUserId`
+- [BookingId](../value-objects/booking-id.md) - Booking sub-entity primary key

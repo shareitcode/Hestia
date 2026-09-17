@@ -7,8 +7,8 @@ The Meal entity represents a scheduled dining event during a cousinade, such as 
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| eventId | UUID | Yes | - | Valid Event ID | Associated event |
+| id | [MealId](../value-objects/meal-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Associated event |
 | name | String | Yes | - | 3-100 chars | Meal name/title |
 | mealTime | [MealTime](../value-objects/meal-time.md) | Yes | - | Date within event dates; time valid | Scheduled date, time, and meal type category (breakfast/lunch/dinner/etc.) |
 | location | String | No | null | Max 200 chars | Where meal takes place |
@@ -528,6 +528,7 @@ CANCELLED
 
 ### Database Schema
 > `mealTime` ([MealTime](../value-objects/meal-time.md)) is persisted as normalized `meal_type`/`scheduled_date`/`scheduled_time` columns; `cateringBudget` ([Money](../value-objects/money.md)) is persisted as `catering_budget`/`catering_budget_currency` columns; `lockedQuantitiesSnapshot` (array of [Quantity](../value-objects/quantity.md)) is persisted as JSONB.
+> **VO mapping note**: `id`/`*_id` UUID columns map 1:1 to the Identity Value Objects in [Related Value Objects](#related-value-objects) (e.g. `id` → `MealId`, `event_id` → `EventId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE meals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -683,3 +684,8 @@ function calculateMealQuantities(meal, attendees) {
 - [MealTime](../value-objects/meal-time.md) - `mealTime`
 - [Money](../value-objects/money.md) - `cateringBudget`
 - [Quantity](../value-objects/quantity.md) - Used within `lockedQuantitiesSnapshot`
+- [MealId](../value-objects/meal-id.md) - `id`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [MealMenuItemId](../value-objects/meal-menu-item-id.md) - MealMenuItem sub-entity primary key
+- [MealVoteId](../value-objects/meal-vote-id.md) - MealVote sub-entity primary key
+- [MealContributionId](../value-objects/meal-contribution-id.md) - MealContribution sub-entity primary key

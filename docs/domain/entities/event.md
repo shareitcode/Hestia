@@ -7,7 +7,7 @@ The Event entity represents a cousinade (family reunion) gathering. It serves as
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
+| id | [EventId](../value-objects/event-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
 | name | String | Yes | - | 3-200 chars | Event name/title |
 | description | String | No | null | Max 2000 chars | Detailed event description |
 | dateRange | [DateRange](../value-objects/date-range.md) | Yes | - | `startDate` future date, `endDate` >= `startDate` | Event start/end dates |
@@ -15,7 +15,7 @@ The Event entity represents a cousinade (family reunion) gathering. It serves as
 | imageUrl | String | No | null | Valid URL | Event banner/image |
 | rsvpDeadline | DateTime | Yes | - | < dateRange.startDate | RSVP response deadline |
 | status | Enum | Yes | DRAFT | See States | Event lifecycle status |
-| organizerId | UUID | Yes | - | Valid User ID | Primary event organizer |
+| organizerId | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | Primary event organizer |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
 | budget | [Money](../value-objects/money.md) | No | null | amount >= 0 | Total event budget |
@@ -366,6 +366,7 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 
 ### Database Schema
 > `dateRange` and `budget` are value objects at the domain layer; persisted as normalized columns below.
+> **VO mapping note**: `id`/`organizer_id` UUID columns map 1:1 to [EventId](../value-objects/event-id.md) / [UserId](../value-objects/user-id.md). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -429,3 +430,5 @@ CREATE INDEX idx_events_deadline ON events(rsvp_deadline);
 ## Related Value Objects
 - [DateRange](../value-objects/date-range.md) - `dateRange`
 - [Money](../value-objects/money.md) - `budget`
+- [EventId](../value-objects/event-id.md) - `id`
+- [UserId](../value-objects/user-id.md) - `organizerId`

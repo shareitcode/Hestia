@@ -7,10 +7,10 @@ The Invitation entity represents a formal request sent to a user to participate 
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| eventId | UUID | Yes | - | Valid Event ID | Associated event |
-| userId | UUID | Yes | - | Valid User ID | Invited user |
-| invitedBy | UUID | Yes | - | Valid User ID | Organizer who sent invitation |
+| id | [InvitationId](../value-objects/invitation-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Associated event |
+| userId | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | Invited user |
+| invitedBy | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | Organizer who sent invitation |
 | status | Enum | Yes | SENT | See States | Invitation lifecycle status |
 | invitationToken | String | Yes | Auto-generated | Unique, 32+ chars | Secure access token for RSVP link |
 | customMessage | String | No | null | Max 1000 chars | Personalized invitation message |
@@ -388,6 +388,8 @@ DRAFT → SENT → VIEWED → RESPONDED
 ## Implementation Notes
 
 ### Database Schema
+
+> **VO mapping note**: `id`/`*_id` UUID columns map 1:1 to the Identity Value Objects in [Related Value Objects](#related-value-objects) (e.g. `id` → `InvitationId`, `event_id` → `EventId`, `user_id`/`invited_by` → `UserId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE invitations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -483,3 +485,9 @@ function generateInvitationToken() {
 - [Event](./event.md) - Event being invited to
 - [User](./user.md) - Recipient and sender of invitation
 - [RSVP](./rsvp.md) - Response to invitation
+
+## Related Value Objects
+- [InvitationId](../value-objects/invitation-id.md) - `id`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [UserId](../value-objects/user-id.md) - `userId`, `invitedBy`
+- [InvitationReminderId](../value-objects/invitation-reminder-id.md) - InvitationReminder sub-entity primary key

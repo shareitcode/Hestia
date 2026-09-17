@@ -7,10 +7,10 @@ The Guest entity represents an additional attendee invited by a family member (a
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique | Primary key |
-| eventId | UUID | Yes | - | Valid Event ID | Event the guest is invited to |
-| invitedByUserId | UUID | Yes | - | Valid User ID | Family member who invited this guest (host) |
-| hostRsvpId | UUID | Yes | - | Valid RSVP ID | The host family member's RSVP |
+| id | [GuestId](../value-objects/guest-id.md) | Yes | Auto-generated | Unique | Primary key |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Event the guest is invited to |
+| invitedByUserId | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | Family member who invited this guest (host) |
+| hostRsvpId | [RsvpId](../value-objects/rsvp-id.md) | Yes | - | Valid RSVP ID | The host family member's RSVP |
 | invitationMode | Enum | Yes | PROXY | DIRECT, PROXY | How the guest was added |
 | contactInfo | [ContactInfo](../value-objects/contact-info.md) | No | null | Required (email) when invitationMode = DIRECT; null when PROXY | Guest contact info |
 | firstName | String | Yes | - | 1-100 chars | Guest first name |
@@ -24,7 +24,7 @@ The Guest entity represents an additional attendee invited by a family member (a
 | submittedAt | DateTime | No | null | - | When guest RSVP was submitted |
 | isLateResponse | Boolean | Yes | false | - | Whether submitted after RSVP deadline |
 | mealPreferences | JSON | No | {} | Valid schema | Meal-by-meal attendance (same format as RSVP.mealPreferences) |
-| linkedUserId | UUID | No | null | Valid User ID | Set when DIRECT mode guest creates/links their account |
+| linkedUserId | [UserId](../value-objects/user-id.md) | No | null | Valid User ID | Set when DIRECT mode guest creates/links their account |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last update timestamp |
 
@@ -321,6 +321,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 
 ### Database Schema
 > `contactInfo`, `stayDates`, `dietaryRestrictions`, and `allergens` are value objects at the domain layer; persisted as normalized columns (`contactInfo` owned type) or JSONB (collections and `stayDates`).
+> **VO mapping note**: `id`/`*_id` UUID columns map 1:1 to the Identity Value Objects in [Related Value Objects](#related-value-objects) (e.g. `id` → `GuestId`, `event_id` → `EventId`, `invited_by_user_id`/`linked_user_id` → `UserId`, `host_rsvp_id` → `RsvpId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE guests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -378,3 +379,7 @@ CREATE INDEX idx_guests_linked_user ON guests(linked_user_id) WHERE linked_user_
 - [DateRange](../value-objects/date-range.md) - `stayDates`
 - [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
 - [AllergenInfo](../value-objects/allergen-info.md) - `allergens`
+- [GuestId](../value-objects/guest-id.md) - `id`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [UserId](../value-objects/user-id.md) - `invitedByUserId`, `linkedUserId`
+- [RsvpId](../value-objects/rsvp-id.md) - `hostRsvpId`

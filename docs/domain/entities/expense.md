@@ -7,12 +7,12 @@ The Expense entity represents a cost incurred for an event, such as catering, ac
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| eventId | UUID | Yes | - | Valid Event ID | Associated event |
+| id | [ExpenseId](../value-objects/expense-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Associated event |
 | category | Enum | Yes | OTHER | See options | Expense category |
 | description | String | Yes | - | 3-500 chars | What was purchased |
 | amount | [Money](../value-objects/money.md) | Yes | - | amount > 0 | Total expense amount and currency |
-| paidBy | UUID | Yes | - | Valid User ID | User who paid |
+| paidBy | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | User who paid |
 | paidAt | Date | Yes | - | Valid date | Payment date |
 | paymentMethod | Enum | Yes | - | See options | How it was paid |
 | receiptUrl | String | No | null | Valid URL | Receipt/invoice image |
@@ -22,10 +22,10 @@ The Expense entity represents a cost incurred for an event, such as catering, ac
 | refundedAt | DateTime | No | null | - | Refund timestamp |
 | refundReason | String | No | null | Max 500 chars | Why refunded |
 | status | Enum | Yes | PENDING | See States | Settlement status |
-| relatedMealId | UUID | No | null | Valid Meal ID | Link to meal (catering) |
-| relatedAccommodationId | UUID | No | null | Valid Accommodation ID | Link to lodging |
+| relatedMealId | [MealId](../value-objects/meal-id.md) | No | null | Valid Meal ID | Link to meal (catering) |
+| relatedAccommodationId | [AccommodationId](../value-objects/accommodation-id.md) | No | null | Valid Accommodation ID | Link to lodging |
 | notes | String | No | null | Max 1000 chars | Additional context |
-| approvedBy | UUID | No | null | Valid User ID | Organizer approval |
+| approvedBy | [UserId](../value-objects/user-id.md) | No | null | Valid User ID | Organizer approval |
 | approvedAt | DateTime | No | null | - | Approval timestamp |
 | createdAt | DateTime | Yes | Current time | - | Creation timestamp |
 | updatedAt | DateTime | Yes | Current time | - | Last modification timestamp |
@@ -554,6 +554,7 @@ REFUNDED
 
 ### Database Schema
 > `amount` is a [Money](../value-objects/money.md) value object at the domain layer; persisted as the `amount`/`currency` column pair below (unchanged from prior schema — already normalized).
+> **VO mapping note**: `id`/`*_id` UUID columns map 1:1 to the Identity Value Objects in [Related Value Objects](#related-value-objects) (e.g. `id` → `ExpenseId`, `event_id` → `EventId`, `paid_by`/`approved_by` → `UserId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE expenses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -755,3 +756,9 @@ function generateSettlementReport(eventId) {
 ## Related Value Objects
 - [Money](../value-objects/money.md) - `amount`
 - [PaymentReference](../value-objects/payment-reference.md) - Used in the `SharePaid` domain event payload
+- [ExpenseId](../value-objects/expense-id.md) - `id`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [UserId](../value-objects/user-id.md) - `paidBy`, `approvedBy`
+- [MealId](../value-objects/meal-id.md) - `relatedMealId`
+- [AccommodationId](../value-objects/accommodation-id.md) - `relatedAccommodationId`
+- [ExpenseSplitId](../value-objects/expense-split-id.md) - ExpenseSplit sub-entity primary key

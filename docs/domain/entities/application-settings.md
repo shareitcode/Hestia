@@ -7,7 +7,7 @@ The ApplicationSettings entity stores global configuration that applies across a
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
+| id | [ApplicationSettingsId](../value-objects/application-settings-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
 | maxReminderCount | Integer | Yes | 3 | 1–10 | Maximum number of automated reminders the system will send per RSVP cycle per event; applies globally across all events |
 | reminderUrgentOverrideEnabled | Boolean | Yes | true | - | When true, organizers can send urgent communications that bypass individual user reminder opt-outs |
 | defaultLateRsvpWindowDays | Integer | Yes | 7 | 1–30 | Default late RSVP window pre-filled when creating a new event; can be overridden per event |
@@ -85,6 +85,8 @@ This entity has no lifecycle states — it is always active.
 ## Implementation Notes
 
 ### Database Schema
+
+> **VO mapping note**: The `id` UUID column maps 1:1 to [ApplicationSettingsId](../value-objects/application-settings-id.md). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE application_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -111,3 +113,6 @@ INSERT INTO application_settings DEFAULT VALUES;
 ## Related Entities
 - [Event](./event.md) - Reads default values (lateRsvpWindowDays, ageTierConfig) from ApplicationSettings on creation
 - [User](./user.md) - User reminder opt-out interacts with reminderUrgentOverrideEnabled (see BR-U-009)
+
+## Related Value Objects
+- [ApplicationSettingsId](../value-objects/application-settings-id.md) - `id`

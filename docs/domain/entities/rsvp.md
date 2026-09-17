@@ -7,10 +7,10 @@ The RSVP (Répondez S'il Vous Plaît) entity represents an attendee's response t
 
 | Name | Type | Required | Default | Constraints | Description |
 |------|------|----------|---------|-------------|-------------|
-| id | UUID | Yes | Auto-generated | Unique identifier | Primary key |
-| invitationId | UUID | Yes | - | Valid Invitation ID | Associated invitation |
-| eventId | UUID | Yes | - | Valid Event ID | Associated event |
-| userId | UUID | Yes | - | Valid User ID | Responding user |
+| id | [RsvpId](../value-objects/rsvp-id.md) | Yes | Auto-generated | Unique identifier | Primary key |
+| invitationId | [InvitationId](../value-objects/invitation-id.md) | Yes | - | Valid Invitation ID | Associated invitation |
+| eventId | [EventId](../value-objects/event-id.md) | Yes | - | Valid Event ID | Associated event |
+| userId | [UserId](../value-objects/user-id.md) | Yes | - | Valid User ID | Responding user |
 | status | Enum | Yes | PENDING | See States | Response status |
 | guestCount | Integer | Yes | 0 | >= 0 | Number of additional guests |
 | totalAttendees | Integer | Yes | 1 | >= 1 | User + guests (calculated) |
@@ -444,6 +444,7 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 
 ### Database Schema
 > `stayDates`, `dietaryRestrictions`, `allergens`, and `accessibilityNeeds` are value objects at the domain layer; persisted as flattened columns / JSONB below.
+> **VO mapping note**: `id`/`*_id` UUID columns map 1:1 to the Identity Value Objects in [Related Value Objects](#related-value-objects) (e.g. `id` → `RsvpId`, `invitation_id` → `InvitationId`, `event_id` → `EventId`, `user_id` → `UserId`). This is a domain-layer typing concern only — the SQL column type stays `UUID`.
 ```sql
 CREATE TABLE rsvps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -552,3 +553,8 @@ WHERE event_id = ? AND status IN ('ACCEPTED', 'LATE_RESPONSE', 'NO_RESPONSE');
 - [DietaryRestriction](../value-objects/dietary-restriction.md) - `dietaryRestrictions`
 - [AllergenInfo](../value-objects/allergen-info.md) - `allergens`
 - [AccessibilityNeeds](../value-objects/accessibility-needs.md) - `accessibilityNeeds`
+- [RsvpId](../value-objects/rsvp-id.md) - `id`
+- [InvitationId](../value-objects/invitation-id.md) - `invitationId`
+- [EventId](../value-objects/event-id.md) - `eventId`
+- [UserId](../value-objects/user-id.md) - `userId`
+- [RsvpModificationId](../value-objects/rsvp-modification-id.md) - RSVPModification sub-entity primary key
