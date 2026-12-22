@@ -38,7 +38,7 @@ No state is serialized to storage, a URL, or a service. A snapshot already creat
 | `name` | string | Required, meaningful event name |
 | `startDate`, `endDate` | local date | End must not precede start |
 | `location` | string | Required for event setup |
-| `rsvpDeadline` | local date-time instant | Must be strictly before event start; exact deadline instant is on time |
+| `rsvpDeadline` | timestamp | Organizer selects a date only; the POC stores the end of that date in the device's local time zone. Must be strictly before event start; the exact deadline instant is on time |
 | `lateRsvpWindowDays` | integer | Defaults to 7; defines the cutoff date relative to event start |
 | `lateRsvpClosesAt` | local date-time instant | End of the local calendar date `event.startDate - lateRsvpWindowDays`; late response is allowed through this instant |
 | `ageTiers` | fixed config | FREE: ages 0–5 / 0%; CHILD: 6–11 / 50%; ADULT: 12+ / 100% |

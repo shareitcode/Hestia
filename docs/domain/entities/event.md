@@ -61,6 +61,7 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 
 ### BR-E-003: RSVP Deadline Management
 - RSVP deadline must be at least 1 day before event start
+- The Organizer selects an RSVP deadline **date**, not a time. Responses are on time through the end of that date in the event's local time zone; a timestamp may be stored internally for deadline calculations.
 - Recommended: 7-14 days before event
 - Automatic status updates occur at deadline: PENDING → NO_RESPONSE, catering quantities locked
 - After the deadline, existing RSVPs are locked — NO_RESPONSE guests can still submit a limited LATE_RESPONSE within the lateRsvpWindowDays window

@@ -206,8 +206,9 @@ The iPhone user can readily distinguish the workflows demonstrated by the POC fr
 
 ### Assumptions
 
-- The POC starts with a small seeded demonstration dataset so the user can explore scenarios immediately; the Organizer can create or edit the event and demo data needed for a walkthrough. The seed deadline is close enough to page load to allow an end-to-end demo without manual time changes.
+- The POC starts with a small seeded demonstration dataset so the user can explore scenarios immediately; the Organizer can create or edit the event and demo data needed for a walkthrough. The seed deadline is the end of the current local date. To try the automatic lock immediately, select a past deadline date.
 - The event's selected local time zone is the time zone used to interpret and display its RSVP deadline and late-RSVP cutoff. The device clock is the only time source available to this static, single-device demonstration.
+- The Organizer selects only a deadline date; the POC stores the end of that local calendar date as the deadline timestamp, so responses remain on time throughout the selected date. The POC uses the device's local time zone.
 - The late-RSVP cutoff date is `event start date - lateRsvpWindowDays` calendar days; first-time late responses are accepted after the RSVP deadline through the end of that date, inclusive.
 - The deadline is on time through its exact configured instant. Lock becomes due once the device time is later than that instant.
 - Since a static page has no continuously running background process, an automatic lock occurs while the page is active when the deadline is observed, or on the next open/resume after the deadline. The snapshot is created from the in-memory data then available; the POC does not claim a server-side lock at the exact instant while the page is closed.
@@ -247,7 +248,7 @@ The iPhone user can readily distinguish the workflows demonstrated by the POC fr
 ### Measurable Outcomes
 
 - **SC-001**: After an authorized user pushes the feature branch and a repository administrator enables GitHub Pages with GitHub Actions and branch deployment permission, an iPhone X user can open the live POC without laptop setup, local installation, or a native-app install. Until those prerequisites are met, publication is not considered complete.
-- **SC-002**: Starting at the first interaction on a fresh page load, a first-time tester can use the seeded event to configure a meal and menu, submit an RSVP/contribution, and view the automatically unlocked shopping list within 10 minutes; the seed deadline is within 5 minutes of page load and no manual time adjustment is used.
+- **SC-002**: A first-time tester can use the seeded event to configure a meal and menu, submit an RSVP/contribution, and view the automatically unlocked shopping list by selecting a past deadline date; no device-clock adjustment or manual lock action is used.
 - **SC-003**: For test fixtures containing `ACCEPTED`, `LATE_RESPONSE`, `NO_RESPONSE`, and `DECLINED` records, every relevant view shows both scenarios simultaneously; Confirmed counts only `ACCEPTED`/`LATE_RESPONSE`, With Buffer adds each `NO_RESPONSE` once, and `DECLINED` is excluded.
 - **SC-004**: With a controlled clock, no snapshot exists at or before the RSVP deadline; after the deadline is observed, each pending non-responding Guest becomes `NO_RESPONSE`, exactly one snapshot exists per non-cancelled meal, no manual lock control is present, and RSVP/menu/contribution/dietary/clock changes do not mutate that snapshot. Events whose late cutoff is not after the RSVP deadline are rejected.
 - **SC-005**: For every shopping-list test row, each scenario's net amount equals `max(0, locked quantity - compatible TENTATIVE/CONFIRMED contributions)`; cancelled or incompatible contributions are not subtracted and zero-net rows remain visible.

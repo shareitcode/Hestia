@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
-  portionQuantities, publishMenu, saveContribution, shoppingList, sortedMeals,
+  portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, shoppingList, sortedMeals,
   submitRsvp, validateEvent, validateMeal, voteSummary,
 } from "../src/domain.mjs";
 import { createSeed } from "../src/seed.mjs";
@@ -19,6 +19,22 @@ const acceptedInput = (mealId, overrides = {}) => ({
   dietaryRestrictions: [], ...overrides,
 });
 const lock = (session, at = new Date(deadline(session).getTime() + 1)) => evaluateDeadline(session, at);
+
+test("date-only RSVP deadline includes the whole local calendar day", () => {
+  const end = rsvpDeadlineForDate("2026-03-08");
+  assert.equal(end.getFullYear(), 2026);
+  assert.equal(end.getMonth(), 2);
+  assert.equal(end.getDate(), 8);
+  assert.deepEqual([end.getHours(), end.getMinutes(), end.getSeconds(), end.getMilliseconds()], [23, 59, 59, 999]);
+  assert.throws(() => rsvpDeadlineForDate("2026-02-30"), /valid RSVP deadline date/);
+  assert.throws(() => rsvpDeadlineForDate(""), /valid RSVP deadline date/);
+  const session = seed();
+  const seeded = deadline(session);
+  assert.equal(seeded.getFullYear(), BASE.getFullYear());
+  assert.equal(seeded.getMonth(), BASE.getMonth());
+  assert.equal(seeded.getDate(), BASE.getDate());
+  assert.deepEqual([seeded.getHours(), seeded.getMinutes(), seeded.getSeconds(), seeded.getMilliseconds()], [23, 59, 59, 999]);
+});
 
 test("event validation rejects reversed dates, late deadline, and cutoff at or before RSVP deadline", () => {
   const session = seed();

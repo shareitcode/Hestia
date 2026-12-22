@@ -2,7 +2,7 @@ import { createSeed } from "./seed.mjs";
 import {
   AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
-  portionQuantities, publishMenu, saveContribution, setMealAttendance, shoppingList,
+  portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, setMealAttendance, shoppingList,
   sortedMeals, submitRsvp, updateDietaryRestrictions, validateEvent, validateMeal, voteSummary,
 } from "./domain.mjs";
 
@@ -63,9 +63,9 @@ function eventForm() {
       <div class="field"><label for="event-location">Location</label><input id="event-location" name="location" required value="${esc(event.location)}" ${disabled}></div>
       <div class="field"><label for="event-start">Start date</label><input id="event-start" name="startDate" type="date" required value="${esc(event.startDate)}" ${disabled}></div>
       <div class="field"><label for="event-end">End date</label><input id="event-end" name="endDate" type="date" required value="${esc(event.endDate)}" ${disabled}></div>
-      <div class="field"><label for="rsvp-deadline">RSVP deadline</label><input id="rsvp-deadline" name="rsvpDeadline" type="datetime-local" required value="${esc(localDateTime(event.rsvpDeadline))}" ${disabled}></div>
+      <div class="field"><label for="rsvp-deadline">RSVP deadline date</label><input id="rsvp-deadline" name="rsvpDeadline" type="date" required value="${esc(localDateTime(event.rsvpDeadline).slice(0, 10))}" ${disabled}></div>
       <div class="field"><label for="late-window">Late RSVP window (days)</label><input id="late-window" name="lateRsvpWindowDays" type="number" min="1" max="30" step="1" required value="${esc(event.lateRsvpWindowDays)}" ${disabled}></div>
-      <div class="field full"><p class="hint">A response at the exact deadline is on time. Existing submitted responses freeze after it.</p></div>
+      <div class="field full"><p class="hint">Responses are on time through the end of the selected date, in this device's local time. Existing submitted responses freeze afterward.</p></div>
       ${!isLocked() ? `<div class="field full form-actions"><button class="btn" type="submit">Save event</button></div>` : ""}
     </form>
     <p class="hint">Fixed age tiers: FREE 0–5 (0%), CHILD 6–11 (50%), ADULT 12+ (100%).</p>
@@ -234,8 +234,9 @@ function guestView() {
 
 function render() {
   const deadline = new Date(session.event.rsvpDeadline);
-  const remainingMs = deadline - new Date();
-  const deadlineText = remainingMs > 0 ? `RSVP deadline in ${Math.ceil(remainingMs / 60000)} min` : `Deadline passed · observed automatically`;
+  const deadlineText = deadline >= new Date()
+    ? `RSVP deadline: ${prettyDate(deadline, { dateStyle: "medium" })}`
+    : "Deadline passed · observed automatically";
   root.innerHTML = `<div class="toolbar"><div><strong>Shared demo session</strong><small>${esc(deadlineText)} · refresh resets the session</small></div>
     <div class="field"><label for="role-select">Demo role</label><select id="role-select" aria-label="Switch demo role"><option value="Organizer" ${session.activeRole === "Organizer" ? "selected" : ""}>Organizer</option><option value="Guest" ${session.activeRole === "Guest" ? "selected" : ""}>Guest</option></select></div>
     ${session.activeRole === "Guest" ? `<span class="pill">${esc(currentGuest().displayName)}</span>` : ""}</div>
@@ -278,7 +279,7 @@ root.addEventListener("submit", (event) => {
     if (form.id === "event-form") {
       if (isLocked()) throw new Error("Event setup is read-only after the catering snapshot.");
       const values = formValues(form);
-      const candidate = { ...session.event, ...values, lateRsvpWindowDays: Number(values.lateRsvpWindowDays), rsvpDeadline: new Date(values.rsvpDeadline).toISOString() };
+      const candidate = { ...session.event, ...values, lateRsvpWindowDays: Number(values.lateRsvpWindowDays), rsvpDeadline: rsvpDeadlineForDate(values.rsvpDeadline).toISOString() };
       const result = validateEvent(candidate);
       if (!result.valid) throw new Error(result.errors.join(" "));
       for (const scheduledMeal of session.meals) {
@@ -286,7 +287,8 @@ root.addEventListener("submit", (event) => {
         if (!mealCheck.valid) throw new Error(`Changing the event dates would exclude ${scheduledMeal.name}. ${mealCheck.errors.join(" ")}`);
       }
       session.event = candidate;
-      announce("Event details saved.", "success");
+      const locked = evaluateDeadline(session, new Date());
+      announce(locked ? "Event details saved. The deadline passed; pending Guests became NO_RESPONSE and catering snapshots were created." : "Event details saved.", "success");
     } else if (form.id === "meal-form") {
       const meal = { id: `meal-${Date.now()}`, ...formValues(form), location: form.elements.location.value, cancelled: false, menuPublished: false, menuLocked: false };
       const result = validateMeal(meal, session.event);

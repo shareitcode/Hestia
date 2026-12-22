@@ -25,7 +25,7 @@ The tests should use explicit clock instants (no waiting) for RSVP cutoff and lo
 - Event date order, deadline-before-start, and meal-within-event-range validation.
 - Late cutoff (`event start date - lateRsvpWindowDays`) must occur after the RSVP deadline; attending responses require a known age.
 - Meal types are limited to the existing `MealType` enum; invalid values are rejected.
-- An RSVP at the exact configured deadline is on time; submitted RSVPs cannot be edited once time is later. Test late-response eligibility through the end of the local date `event start date - lateRsvpWindowDays`, and rejection immediately afterward.
+- The RSVP deadline input is date-only; its stored timestamp is the end of that local date. An RSVP at that instant is on time; submitted RSVPs cannot be edited once time is later. Test late-response eligibility through the end of the local date `event start date - lateRsvpWindowDays`, and rejection immediately afterward.
 - First-ever `NO_RESPONSE` may Accept or Decline after the RSVP deadline and through the end of the inclusive cutoff date (`event start date - lateRsvpWindowDays`); both answers become `LATE_RESPONSE` and count in Confirmed, while meal quantities include only meals marked `ATTENDING`. Late Guests cannot vote/select menu.
 - Confirmed = `ACCEPTED` + `LATE_RESPONSE`; With Buffer additionally includes each `NO_RESPONSE` once as an adult and no extra guests.
 - Age tiers: FREE 0%, CHILD 50%, ADULT 100%; meal-specific attendance and dual-scenario quantities.
@@ -38,11 +38,11 @@ The tests should use explicit clock instants (no waiting) for RSVP cutoff and lo
 
 Use Safari's responsive viewport at **375 × 812 CSS px** (or an iPhone X) and verify:
 
-1. Open a clean seed; confirm a clear scope boundary and fictional demo records. The seed deadline should be within five minutes, allowing an end-to-end walkthrough without changing the device clock.
+1. Open a clean seed; confirm a clear scope boundary and fictional demo records. The seed deadline is the end of the current local date.
 2. As Organizer, create/adjust the event and add meals/items; verify date errors, chronological schedule, empty-menu rejection, and publish behavior.
 3. Switch to a seeded Guest, submit or review an RSVP, choose meal attendance, and submit an allowed vote/contribution. Switch back to Organizer and verify shared in-session state and contributor-name visibility.
 4. Check Confirmed and With Buffer side-by-side in attendance, quantity, dietary, lock, and shopping views; no horizontal overflow or scenario toggle.
-5. Verify the deadline evaluator without a visible manual lock action. For a test run, create a near-term deadline, leave the page active through the cutoff, then repeat by backgrounding/resuming Safari after cutoff. Verify the snapshot is created once and remains unchanged after a late response or device-clock rollback.
+5. To try the automatic lock immediately without changing the device clock, set the RSVP deadline date to yesterday and save. Verify pending Guests become NO_RESPONSE and the snapshot is created once and remains unchanged after a late response. A same-day deadline remains open through the end of the day. Separately test active/resume catch-up with an injected clock.
 6. Verify locked shopping quantities remain fixed while eligible compatible contribution changes affect current net amounts; zero and incomparable rows remain visible.
 7. Test Copy, Print, refresh-to-seed reset, and the Works / Not yet supported description.
 8. Check that the viewport has no horizontal overflow in Organizer and Guest views; both scenarios are visible simultaneously in each planning and shopping summary.

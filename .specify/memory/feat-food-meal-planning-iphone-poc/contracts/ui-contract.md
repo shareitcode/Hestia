@@ -13,7 +13,7 @@ This is a UI contract for the static, single-device prototype. There is no publi
 
 ## Organizer capabilities
 
-1. Create/edit the demo event foundation: name, start/end date, location, RSVP deadline, and late RSVP window. Reject end-before-start and deadline-at/after-event-start values.
+1. Create/edit the demo event foundation: name, start/end date, location, RSVP deadline date, and late RSVP window. Do not ask for a deadline time; responses are on time through the end of that date in the device's local time zone. Reject end-before-start and deadline-at/after-event-start values.
 2. Add meals within the inclusive event date range; show chronological ordering, and warn (without blocking) for equal-time overlaps.
 3. Add categorized menu items, portion/quantity assumptions, dietary tags, and allergen details. Do not publish an empty menu. After lock, disable catering edits and state why.
 4. Review event/meal Confirmed and With-Buffer attendance, age-weighted quantities, dietary restriction counts, vote totals/proportions, suggestions, popularity (>60% LIKE), and named contributions.

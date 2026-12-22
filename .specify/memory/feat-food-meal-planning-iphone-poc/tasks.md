@@ -17,7 +17,7 @@
 **Purpose**: Provide shared session bootstrapping and seeded data required by every story.
 
 - [X] T002 Implement fresh in-memory session initialization, event/guest/meal/menu/vote/contribution/snapshot state wiring, and Organizer/Guest demo-role switching in `poc/food-meal-planning-iphone-poc/src/app.mjs`; refresh must initialize from seed without browser storage.
-- [X] T003 Create fictional seeded event and guest records with a relative deadline no more than five minutes after page load, varied RSVP/age/meal-attendance/dietary/menu/vote/contribution examples, and fixed FREE/CHILD/ADULT defaults in `poc/food-meal-planning-iphone-poc/src/seed.mjs`.
+- [X] T003 Create fictional seeded event and guest records with a date-only deadline at the end of the current local date, varied RSVP/age/meal-attendance/dietary/menu/vote/contribution examples, and fixed FREE/CHILD/ADULT defaults in `poc/food-meal-planning-iphone-poc/src/seed.mjs`.
 
 ## Phase 3: User Story 1 — Create a Demo Event and Establish Attendance (Priority: P1)
 

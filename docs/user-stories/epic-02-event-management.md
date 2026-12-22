@@ -32,6 +32,8 @@ Full lifecycle management of cousinade events — from initial creation and conf
    **When** I submit an event creation form with title, description, start date, end date, location, RSVP deadline, and lateRsvpWindowDays  
    **Then** a new event is created with status DRAFT and all provided values are saved
 
+   The RSVP deadline is selected as a date, without a time; responses remain on time through the end of that date in the event's local time zone. The system may store a timestamp internally.
+
 2. **Given** I am creating an event  
    **When** I set an RSVP deadline that is on or after the event start date  
    **Then** the system rejects the form with a clear validation error

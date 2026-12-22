@@ -1,4 +1,4 @@
-import { AGE_TIERS } from "./domain.mjs";
+import { AGE_TIERS, rsvpDeadlineForDate } from "./domain.mjs";
 
 const localIso = (date) => {
   const pad = (part) => String(part).padStart(2, "0");
@@ -9,7 +9,7 @@ const dayString = (date) => localIso(date).slice(0, 10);
 export function createSeed(now = new Date()) {
   const today = new Date(now);
   today.setSeconds(0, 0);
-  const deadline = new Date(today.getTime() + 2 * 60 * 1000);
+  const deadline = rsvpDeadlineForDate(dayString(today));
   const start = new Date(today);
   start.setDate(start.getDate() + 10);
   const end = new Date(start);
