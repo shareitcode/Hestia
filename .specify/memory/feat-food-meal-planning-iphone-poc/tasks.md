@@ -125,7 +125,7 @@
 - [X] T024 [US7] Implement a visible Works / Not yet supported boundary covering supported workflows and all specified exclusions, including volatile data, no cross-device sync, and no server-side deadline processing, in `poc/food-meal-planning-iphone-poc/index.html`.
 - [X] T025 [US7] Implement mobile-first responsive layout, visible focus, accessible status/error presentation, and minimum 44 × 44 CSS-pixel core controls without horizontal overflow in `poc/food-meal-planning-iphone-poc/styles.css` and `poc/food-meal-planning-iphone-poc/src/app.mjs`.
 - [X] T026 [P] [US7] Create `.github/workflows/food-meal-planning-pages.yml` to deploy only `poc/food-meal-planning-iphone-poc/` on pushes to exactly `feat/food-meal-planning/iphone-poc`, using official Pages artifact actions, least-privilege Pages permissions, and the `github-pages` environment; omit `workflow_dispatch` and any default-branch deployment path.
-- [ ] T027 [US7] Before release, statically verify `.github/workflows/food-meal-planning-pages.yml` syntax, exact `push` branch filter, POC-only artifact, permissions, environment, and absence of `workflow_dispatch` or default-branch deployment; only then verify a live URL after an authorized user pushes the feature branch and an administrator enables Pages Actions/permissions/environment access. Never merge to `master` or `main`. **Static verification passed; live URL check remains gated on authorized push and repository-admin Pages setup.**
+- [ ] T027 [US7] Before release, statically verify `.github/workflows/food-meal-planning-pages.yml` syntax, exact `push` branch filter, POC-only artifact, permissions, environment, and absence of `workflow_dispatch` or default-branch deployment; only then verify a live URL after an administrator enables Pages Actions/permissions/environment access. Never merge to `master` or `main`. **Static verification passed and the feature branch is pushed; live URL check is blocked because Pages is not enabled/configured for this repository.**
 
 ## Phase 10: Polish & Cross-Cutting Validation
 
@@ -153,7 +153,7 @@
 - **US5 (T016–T018)**: Depends on US1–US4 so automatic lock snapshots finalized attendance, menu quantities, and dietary summaries.
 - **US6 (T019–T021)**: Depends on US3 and US5 for eligible contributions and immutable locked quantities.
 - **US7 (T022–T027)**: Disclosure and accessibility build on the shared UI; deployment workflow can be authored after Setup, but release verification requires the completed POC and external authorization/settings.
-- **Polish (T028–T030)**: Depends on implementation completion. Actual publishing additionally depends on authorized branch push and repository administrator setup.
+- **Polish (T028–T030)**: Depends on implementation completion. Actual publishing additionally depends on repository administrator setup.
 
 ### Parallel execution opportunities
 
@@ -175,4 +175,4 @@
 2. Add US3 voting and eligible contributions, then US4 calculations and dietary summaries.
 3. Add US5 automatic lock/snapshots and US6 shopping lists.
 4. Complete US7 disclosure, accessibility, Safari verification, and branch-only deployment preparation.
-5. Run Polish validation. Treat the live Pages URL as incomplete until authorized branch push and administrator-controlled Pages settings/permissions are in place.
+5. Run Polish validation. Treat the live Pages URL as incomplete until administrator-controlled Pages settings/permissions are in place.
