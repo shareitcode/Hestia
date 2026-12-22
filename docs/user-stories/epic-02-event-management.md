@@ -53,7 +53,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
    - End date: July 12, 2026
    - Location: "Lac de Sainte-Croix, France"
    - RSVP deadline: June 20, 2026
-   - lateRsvpWindowDays: 7 (meaning NO_RESPONSE guests can still submit until July 3)
+   - lateRsvpWindowDays: 7 (meaning NO_RESPONSE guests can still submit through July 3, seven calendar days before the July 10 start date)
 3. Organizer submits the form
 4. System creates the event in DRAFT status
 5. Organizer is redirected to the event detail page
@@ -64,7 +64,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
   **Expected**: Rejected — deadline must be strictly before start date
 
 - **Scenario**: lateRsvpWindowDays exceeds the gap between RSVP deadline and start date  
-  **Expected**: Rejected — late RSVP window cannot extend beyond the RSVP deadline itself
+  **Expected**: Rejected — the cutoff date (event start date minus lateRsvpWindowDays) cannot precede the RSVP deadline
 
 - **Scenario**: End date is before start date  
   **Expected**: Rejected with clear date order error
@@ -219,7 +219,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
 
 4. **Given** the event is in PUBLISHED status and I change the RSVP deadline  
    **When** the update is saved  
-   **Then** the late RSVP window end date is automatically recalculated as: new RSVP deadline + lateRsvpWindowDays days (relative to event start date stays unchanged)
+   **Then** the late RSVP cutoff date is calculated as: event start date minus lateRsvpWindowDays calendar days; changing the RSVP deadline does not move this cutoff
 
 5. **Given** the event is COMPLETED or CANCELLED  
    **When** I attempt any update  
@@ -231,7 +231,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
 3. Title and date fields are locked (greyed out with tooltip)
 4. Organizer updates location: "Domaine des Pins, Var, France"
 5. Organizer updates RSVP deadline: pushed back by 5 days
-6. System recalculates: late RSVP window end = new deadline + lateRsvpWindowDays (capped at event start)
+6. System retains the late RSVP cutoff at event start date minus lateRsvpWindowDays; the new RSVP deadline must remain before the end of that cutoff date
 7. Organizer saves; changes are persisted
 8. Guests already invited see the updated location on their invitation page
 
@@ -239,7 +239,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
 - **Scenario**: New RSVP deadline is after event start date  
   **Expected**: Rejected — same constraint as creation
 
-- **Scenario**: After updating RSVP deadline, lateRsvpWindowDays would exceed the gap between new deadline and start date  
+- **Scenario**: After updating the RSVP deadline, the new RSVP deadline would be after the end of the late RSVP cutoff date
   **Expected**: System alerts organizer; organizer must also reduce lateRsvpWindowDays or reconsider the deadline
 
 - **Scenario**: Organizer uploads a banner image URL that is not reachable  

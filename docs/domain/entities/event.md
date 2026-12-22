@@ -21,7 +21,7 @@ The Event entity represents a cousinade (family reunion) gathering. It serves as
 | budget | [Money](../value-objects/money.md) | No | null | amount >= 0 | Total event budget |
 | maxAttendees | Integer | No | null | > 0 | Maximum capacity (if any) |
 | reminderSchedule | JSON | No | Default schedule | Valid schedule | Automatic reminder configuration |
-| lateRsvpWindowDays | Integer | No | 7 | 1–30 | Days before event start that NO_RESPONSE guests can still submit a late RSVP |
+| lateRsvpWindowDays | Integer | No | 7 | 1–30 | Number of calendar days before event start that defines the last day for NO_RESPONSE guests to submit a late RSVP |
 | ageTierConfig | JSON | No | See defaults | Valid schema | Age tier thresholds and cost percentages for meal planning and cost splitting |
 
 ## States/Lifecycle
@@ -64,6 +64,8 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Recommended: 7-14 days before event
 - Automatic status updates occur at deadline: PENDING → NO_RESPONSE, catering quantities locked
 - After the deadline, existing RSVPs are locked — NO_RESPONSE guests can still submit a limited LATE_RESPONSE within the lateRsvpWindowDays window
+- The late RSVP cutoff date is `event.startDate - lateRsvpWindowDays` calendar days; a first-time late response is accepted after the RSVP deadline through the end of that cutoff date, inclusive
+- Event validation must ensure the end of the late RSVP cutoff date is after the RSVP deadline
 
 ### BR-E-004: Organizer Requirements
 - Event must have at least one organizer
@@ -172,6 +174,7 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Must be before `dateRange.startDate`
 - Should be at least 24 hours before start
 - Recommended: 7-30 days before start
+- The end of `dateRange.startDate - lateRsvpWindowDays` must be after `rsvpDeadline`
 
 ### VR-E-005: Image URL Validation
 - If provided, must be valid HTTP(S) URL

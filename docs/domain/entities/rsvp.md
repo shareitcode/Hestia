@@ -114,9 +114,10 @@ DECLINED   NO_RESPONSE → LATE_RESPONSE
 - All other fields follow the same rules as a normal RSVP
 
 ### BR-R-010: Late RSVP Window
-- The late RSVP window is a configurable number of days before the event start date (set by organizer on event, see event.lateRsvpWindowDays)
-- After the window closes, even NO_RESPONSE guests can no longer submit a RSVP — the system shows: "The RSVP period has closed"
-- Example: if lateRsvpWindowDays = 7 and event starts July 12, late RSVPs are accepted until July 5
+- The late RSVP cutoff date is `event.startDate - event.lateRsvpWindowDays` calendar days
+- A first-time late RSVP may be submitted after the RSVP deadline through the end of the cutoff date, inclusive
+- After the cutoff date, even NO_RESPONSE guests can no longer submit an RSVP — the system shows: "The RSVP period has closed"
+- Example: if lateRsvpWindowDays = 7 and event starts July 12, late RSVPs are accepted through July 5
 
 ## Relationships
 
