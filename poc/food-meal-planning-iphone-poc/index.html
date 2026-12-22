@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f7f2">
+    <link rel="icon" href="data:,">
+    <title>Hestia · Food &amp; Meal Planning POC</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" href="#main" aria-label="Hestia food planning home">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span><strong>Hestia</strong><small>Food &amp; meal planning</small></span>
+      </a>
+      <span class="demo-badge">Interactive demo</span>
+    </header>
+    <main id="main" class="page-shell">
+      <section class="intro">
+        <p class="eyebrow">One phone · one in-memory session</p>
+        <h1>Plan a meal everyone can share.</h1>
+        <p>Switch between Organizer and Guest to try the whole walkthrough. Changes are shared here until you refresh.</p>
+      </section>
+      <div id="status" class="status-region" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
+      <section class="scope-card" aria-labelledby="scope-title">
+        <div class="scope-heading"><span class="status-dot" aria-hidden="true"></span><h2 id="scope-title">Works / Not yet supported</h2></div>
+        <div class="scope-columns">
+          <div><h3>Works in this demo</h3><p>Event and RSVP basics, meals, menus, voting, contributions, dietary visibility, automatic deadline lock, quantities, and shopping lists.</p></div>
+          <div><h3>Not yet supported</h3><p>Accommodation, cost management, custom age tiers, real invitations or notifications, durable storage, cross-phone sync, server-side deadlines, production sign-in, actual orders, or caterer integrations.</p></div>
+        </div>
+        <p class="scope-note">Fictional demo data only. Refresh resets everything. Dietary tags are informational, not a medical-safety guarantee.</p>
+      </section>
+      <div id="app" aria-live="polite"></div>
+      <footer><span>Prototype only · No accounts or external services</span><button id="reset-demo" class="text-button" type="button">Reset demo</button></footer>
+    </main>
+  </body>
+</html>
