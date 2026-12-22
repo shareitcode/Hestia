@@ -34,9 +34,9 @@ The Meal entity represents a scheduled dining event during a cousinade, such as 
 - BREAKFAST: Morning meal (7-10 AM)
 - BRUNCH: Late morning/early afternoon (10 AM-2 PM)
 - LUNCH: Midday meal (12-2 PM)
-- AFTERNOON_SNACK: Light snack (3-5 PM)
+- SNACK: Light snack/appetizers (variable time)
 - DINNER: Evening meal (6-10 PM)
-- LATE_NIGHT_SNACK: After dinner (10 PM+)
+- LATE_NIGHT: After-dinner snacks (21:00+)
 
 ### Portion Standards (Default JSON)
 ```json
@@ -557,7 +557,7 @@ CREATE TABLE meals (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT valid_meal_type CHECK (meal_type IN (
-    'BREAKFAST', 'BRUNCH', 'LUNCH', 'AFTERNOON_SNACK', 'DINNER', 'LATE_NIGHT_SNACK'
+    'BREAKFAST', 'BRUNCH', 'LUNCH', 'SNACK', 'DINNER', 'LATE_NIGHT'
   )),
   CONSTRAINT valid_status CHECK (status IN (
     'PLANNING', 'MENU_READY', 'VOTING_OPEN', 'VOTING_CLOSED', 'FINALIZED', 'COMPLETED', 'CANCELLED'

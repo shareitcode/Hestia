@@ -43,7 +43,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
 
 4. **Given** I set a meal's type  
    **When** I select from the available types  
-   **Then** only valid types are offered: BREAKFAST, BRUNCH, LUNCH, AFTERNOON_SNACK, DINNER, LATE_NIGHT_SNACK
+   **Then** only valid types are offered: BREAKFAST, BRUNCH, LUNCH, SNACK, DINNER, LATE_NIGHT
 
 #### Happy Path
 1. Organizer navigates to "Meals" section of the event
