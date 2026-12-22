@@ -1,0 +1,64 @@
+# Quickstart: Hestia iPhone POC — Food & Meal Planning
+
+This document describes how to run and validate the static prototype. No installation, package restore, or build step is required.
+
+## Local preview
+
+From the repository root:
+
+```sh
+python3 -m http.server 8000 --directory poc/food-meal-planning-iphone-poc
+```
+
+Open `http://localhost:8000` on a desktop browser or a phone that can reach the development machine. No install, package restore, or build step is required.
+
+## Focused rule tests
+
+Use Node.js with its built-in test runner:
+
+```sh
+node --test poc/food-meal-planning-iphone-poc/tests/*.test.mjs
+```
+
+The tests should use explicit clock instants (no waiting) for RSVP cutoff and lock behavior and cover:
+
+- Event date order, deadline-before-start, and meal-within-event-range validation.
+- Late cutoff (`event start date - lateRsvpWindowDays`) must occur after the RSVP deadline; attending responses require a known age.
+- Meal types are limited to the existing `MealType` enum; invalid values are rejected.
+- An RSVP at the exact configured deadline is on time; submitted RSVPs cannot be edited once time is later. Test late-response eligibility through the end of the local date `event start date - lateRsvpWindowDays`, and rejection immediately afterward.
+- First-ever `NO_RESPONSE` may Accept or Decline after the RSVP deadline and through the end of the inclusive cutoff date (`event start date - lateRsvpWindowDays`); both answers become `LATE_RESPONSE` and count in Confirmed, while meal quantities include only meals marked `ATTENDING`. Late Guests cannot vote/select menu.
+- Confirmed = `ACCEPTED` + `LATE_RESPONSE`; With Buffer additionally includes each `NO_RESPONSE` once as an adult and no extra guests.
+- Age tiers: FREE 0%, CHILD 50%, ADULT 100%; meal-specific attendance and dual-scenario quantities.
+- Vote revisions before lock, declined-vote exclusion, and popularity only when LIKE is strictly greater than 60% of votes cast.
+- Automatic snapshot creation once after deadline; no manual action, no snapshot mutation after late RSVP or clock rollback, and all non-cancelled meals captured.
+- Pending non-responding Guests transition to `NO_RESPONSE` before the lock snapshot; eligible first-time late responses remain available through the cutoff date.
+- Contribution status/unit compatibility; current net amounts can change without altering snapshot quantities; zero net remains displayed.
+
+## Manual iPhone X-sized walkthrough
+
+Use Safari's responsive viewport at **375 × 812 CSS px** (or an iPhone X) and verify:
+
+1. Open a clean seed; confirm a clear scope boundary and fictional demo records. The seed deadline should be within five minutes, allowing an end-to-end walkthrough without changing the device clock.
+2. As Organizer, create/adjust the event and add meals/items; verify date errors, chronological schedule, empty-menu rejection, and publish behavior.
+3. Switch to a seeded Guest, submit or review an RSVP, choose meal attendance, and submit an allowed vote/contribution. Switch back to Organizer and verify shared in-session state and contributor-name visibility.
+4. Check Confirmed and With Buffer side-by-side in attendance, quantity, dietary, lock, and shopping views; no horizontal overflow or scenario toggle.
+5. Verify the deadline evaluator without a visible manual lock action. For a test run, create a near-term deadline, leave the page active through the cutoff, then repeat by backgrounding/resuming Safari after cutoff. Verify the snapshot is created once and remains unchanged after a late response or device-clock rollback.
+6. Verify locked shopping quantities remain fixed while eligible compatible contribution changes affect current net amounts; zero and incomparable rows remain visible.
+7. Test Copy, Print, refresh-to-seed reset, and the Works / Not yet supported description.
+8. Check that the viewport has no horizontal overflow in Organizer and Guest views; both scenarios are visible simultaneously in each planning and shopping summary.
+9. Check every core control has a 44 × 44 CSS-pixel minimum target, all controls have programmatic labels, keyboard focus is visible, and validation/status messages are announced.
+10. Check empty states for no meals, no menu items, no dietary restrictions, no contributions, and a fully covered shopping list.
+
+The Node test suite is the automated business-rule validation. Browser checks should be recorded as completed only after testing in Safari or an available browser at the target viewport; a static source review is not a substitute for Safari validation.
+
+## Implemented prototype files
+
+- `index.html`, `styles.css`: semantic shell, scope disclosure, responsive layout, focus, touch targets, and print styling.
+- `src/domain.mjs`: deterministic domain rules and calculations.
+- `src/seed.mjs`: fictional relative-date seed.
+- `src/app.mjs`: in-memory role switching, forms, lifecycle deadline checks, and rendering.
+- `tests/domain.test.mjs`: focused Node built-in tests.
+
+## Pages publication prerequisites
+
+The workflow at `.github/workflows/food-meal-planning-pages.yml` deploys only on push to `feat/food-meal-planning/iphone-poc`, and uploads only the POC app directory. It intentionally omits manual dispatch because GitHub requires a manually triggered workflow file to exist on the default branch, which would violate the no-merge constraint. Before a live URL can be produced, an authorized user must push the branch and a repository administrator must enable GitHub Pages with **GitHub Actions** as its source, allow the Pages deployment token permissions, and ensure the `github-pages` environment permits this feature branch. This task does not push the branch or alter settings. If any gate blocks deployment, keep the POC on this branch and report the blocker; do not merge it to `master` or `main`.
