@@ -5,6 +5,8 @@
 **Status**: Approved scope  
 **Input**: User description: Create a static, iPhone-accessible proof of concept for Hestia's Food & Meal Planning epic, with only the event creation and RSVP foundation needed to demonstrate it.
 
+**UI navigation**: Organizer and Guest use a menu for separate in-app pages in the same in-memory session. Organizer: Event setup, Meals & menus, Attendance & dietary, Shopping lists; Guest: RSVP, Dietary, Menus & voting, Contributions. Open one meal or menu at a time. Warn before discarding unsaved edits when navigating or changing role/Guest; automatic deadline locks remain effective without waiting for confirmation.
+
 ## User Scenarios & Testing
 
 ### User Story 1 — Create a Demo Event and Establish Attendance (Priority: P1)

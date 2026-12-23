@@ -6,6 +6,9 @@ This is a UI contract for the static, single-device prototype. There is no publi
 
 - The page is usable at 375 × 812 CSS px with no horizontal scrolling in core flows.
 - Organizer/Guest switching changes only the view and active demo Guest; both roles act on the same in-memory data. Label the switch as a demo role, not account sign-in.
+- Use a mobile-friendly menu to show one page at a time without reloading the document. Organizer pages: Event setup (initial page), Meals & menus, Attendance & dietary, and Shopping lists. Guest pages: RSVP, Dietary, Menus & voting, and Contributions. Meal and published-menu lists open one meal at a time with an accessible way back.
+- Before leaving a page, switching roles or Guests, or navigating between meal details with unsaved edits, ask whether to discard them. Cancel preserves the page and edits; confirm discards them. Browser Back must follow the same rule without resetting the session.
+- Automatic deadline evaluation never waits for confirmation. If the lock invalidates unsaved changes, do not apply them; explain what happened. Preserve unrelated edits when an automatic update re-renders the current page.
 - Show a visible **Works / Not yet supported** boundary. Supported: event/RSVP demo foundation, meals, menu, voting, contributions, dietary visibility, deadline lock, quantities, and shopping list. Unsupported: accommodation, cost management, custom age tiers, real invitations/notifications, durable storage, cross-phone sync, server-side deadline processing, production authentication, actual orders, and caterer integrations.
 - Every relevant planning, snapshot, and shopping-list view displays Confirmed and With Buffer together; no toggle substitutes for either value.
 - Refresh restores the clean seeded state. Do not write mutable demo data into cookies, URL parameters, browser storage, or a service worker.
@@ -22,7 +25,7 @@ This is a UI contract for the static, single-device prototype. There is no publi
 
 ## Guest capabilities
 
-- Select a seeded demo Guest and submit a first RSVP, including meal attendance, age (required when attending), and dietary details.
+- Select a seeded demo Guest and submit a first RSVP, including meal attendance and age (required when attending). Manage dietary details separately on the Dietary page.
 - `ACCEPTED` Guests may view a published menu and vote `LIKE`, `DISLIKE`, `NEUTRAL`, or `NONE_OF_THESE`, optionally suggesting an alternative. Their vote may be revised only before lock.
 - `ACCEPTED` Guests may vote while the menu is published and unlocked, and may declare/edit/cancel food contributions.
 - `LATE_RESPONSE` Guests may declare/edit/cancel contributions but cannot vote or select menu items. `PENDING`, `DECLINED`, and `NO_RESPONSE` Guests cannot contribute directly; a `NO_RESPONSE` Guest must first submit an eligible first-ever late response.

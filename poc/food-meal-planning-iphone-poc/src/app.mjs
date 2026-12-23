@@ -12,6 +12,65 @@ const statusRegion = document.querySelector("#status");
 const byId = (id) => document.getElementById(id);
 let lastAnnouncement = "";
 let editingContributionId = null;
+let currentPage = "event";
+let selectedMealId = null;
+let historyIndex = 0;
+let restoringHistory = false;
+let formBaselines = new Map();
+
+const pages = {
+  Organizer: [
+    ["event", "Event setup"], ["meals", "Meals & menus"],
+    ["attendance", "Attendance & dietary"], ["shopping", "Shopping lists"],
+  ],
+  Guest: [
+    ["rsvp", "RSVP"], ["dietary", "Dietary"],
+    ["menus", "Menus & voting"], ["contributions", "Contributions"],
+  ],
+};
+
+function formKey(form) {
+  return form.id || `${form.className}:${form.dataset.meal ?? form.dataset.item ?? ""}`;
+}
+function formValuesForDraft(form) {
+  return Array.from(form.elements)
+    .filter((element) => element.name && !element.disabled && !["submit", "button"].includes(element.type))
+    .map((element) => ({ name: element.name, value: element.value, checked: element.checked, type: element.type }));
+}
+function dirtyForms() {
+  return Array.from(root.querySelectorAll("form")).flatMap((form) => {
+    const key = formKey(form);
+    const values = formValuesForDraft(form);
+    return formBaselines.has(key) && JSON.stringify(values) !== formBaselines.get(key) ? [{ key, values }] : [];
+  });
+}
+function restoreDraft(form, values) {
+  const elements = Array.from(form.elements).filter((element) =>
+    element.name && !element.disabled && !["submit", "button"].includes(element.type));
+  if (elements.length !== values.length || elements.some((element, index) =>
+    element.name !== values[index].name || element.type !== values[index].type)) return false;
+  elements.forEach((element, index) => {
+    element.value = values[index].value;
+    if (["checkbox", "radio"].includes(element.type)) element.checked = values[index].checked;
+  });
+  return true;
+}
+function mayDiscard() {
+  return dirtyForms().length === 0 || window.confirm("Discard your unsaved changes?");
+}
+function navigationState() {
+  return { hestia: true, index: historyIndex, role: session.activeRole, guestId: session.activeGuestId, page: currentPage, mealId: selectedMealId };
+}
+function moveTo(page, mealId = null) {
+  if (!mayDiscard()) return;
+  currentPage = page;
+  selectedMealId = mealId;
+  editingContributionId = null;
+  historyIndex += 1;
+  history.pushState(navigationState(), "");
+  render(false);
+  byId("page-title")?.focus();
+}
 
 function esc(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -116,8 +175,6 @@ function organizerMealCard(meal) {
       ${!locked ? `<button type="button" class="btn secondary" data-action="publish" data-meal="${esc(meal.id)}">Publish menu</button>` : ""}
       ${locked ? `<button type="button" class="btn secondary" data-action="shopping" data-meal="${esc(meal.id)}">Open shopping list</button>` : ""}
     </div>
-    ${mealAttendanceSummary(meal)}
-    <div class="panel"><h3>Guest contributions (Organizer view)</h3>${organizerContributions(meal.id)}</div>
     ${!locked ? `<div class="panel"><h3>Add menu item</h3><form class="item-form grid" data-meal="${esc(meal.id)}">
       <div class="field"><label for="item-name-${esc(meal.id)}">Item name</label><input id="item-name-${esc(meal.id)}" name="name" required></div>
       <div class="field"><label for="item-category-${esc(meal.id)}">Category</label><select id="item-category-${esc(meal.id)}" name="category"><option>Mains</option><option>Starters</option><option>Sides</option><option>Desserts</option><option>Drinks</option></select></div>
@@ -131,9 +188,12 @@ function organizerMealCard(meal) {
   </article>`;
 }
 function organizerView() {
-  return `${eventForm()}
-    <section class="panel"><div class="section-heading"><div><h2>Meal schedule</h2><p>Sorted by date and time. Same-time meals are allowed with a warning.</p></div></div>
-      ${session.meals.length ? `<div class="meal-list">${sortedMeals(session.meals).map(organizerMealCard).join("")}</div>` : `<p class="empty">No meals scheduled yet. Add the first meal below.</p>`}
+  if (currentPage === "event") return eventForm();
+  if (currentPage === "meals") {
+    const selected = mealById(selectedMealId);
+    if (selected) return `<button type="button" class="text-button" data-action="navigate" data-page="meals">← All meals</button>${organizerMealCard(selected)}`;
+    return `<section class="panel"><div class="section-heading"><div><h2>Meal schedule</h2><p>Choose a meal to manage its menu. Same-time meals are allowed with a warning.</p></div></div>
+      ${session.meals.length ? `<div class="meal-list">${sortedMeals(session.meals).map((meal) => `<button type="button" class="meal-link" data-action="navigate" data-page="meals" data-meal="${esc(meal.id)}"><strong>${esc(meal.name)}</strong><span>${esc(meal.type.replaceAll("_", " "))} · ${esc(prettyDate(meal.scheduledAt))}</span></button>`).join("")}</div>` : `<p class="empty">No meals scheduled yet. Add the first meal below.</p>`}
       ${!isLocked() ? `<div class="panel"><h3>Schedule a meal</h3><form id="meal-form" class="grid">
         <div class="field"><label for="meal-name">Meal name</label><input id="meal-name" name="name" required></div>
         <div class="field"><label for="meal-type">Meal type</label><select id="meal-type" name="type">${MEAL_TYPES.map((type) => `<option value="${type}">${type.replaceAll("_", " ")}</option>`).join("")}</select></div>
@@ -141,8 +201,17 @@ function organizerView() {
         <div class="field"><label for="meal-location">Meal location</label><input id="meal-location" name="location"></div>
         <div class="field full form-actions"><button class="btn" type="submit">Add meal</button></div>
       </form></div>` : `<p class="notice">The schedule is closed after the lock snapshot.</p>`}
-    </section>
-    ${session.snapshots.length ? `<section class="panel"><div class="section-heading"><div><h2>Locked shopping lists</h2><p>Snapshots are fixed; current eligible contributions update only the net amounts.</p></div></div>${session.meals.filter((meal) => session.snapshots.some((s) => s.mealId === meal.id)).map((meal) => `<button class="btn secondary" type="button" data-action="shopping" data-meal="${esc(meal.id)}">${esc(meal.name)} list</button>`).join(" ")}</section>` : `<section class="panel"><h2>Shopping list</h2><p class="notice">Available automatically after the RSVP deadline lock. There is no manual lock action.</p></section>`}`;
+    </section>`;
+  }
+  if (currentPage === "attendance") {
+    return `<section class="panel"><h2>Attendance &amp; dietary</h2><p>Review both planning scenarios and Guest contributions by meal.</p>
+      ${sortedMeals(session.meals).map((meal) => `<article class="meal-card"><h2>${esc(meal.name)}</h2>${mealAttendanceSummary(meal)}<div class="panel"><h3>Guest contributions</h3>${organizerContributions(meal.id)}</div></article>`).join("") || `<p class="empty">No meals scheduled yet.</p>`}</section>`;
+  }
+  const selected = mealById(selectedMealId);
+  if (selected && session.snapshots.some((snapshot) => snapshot.mealId === selected.id)) return shoppingView(selected);
+  return session.snapshots.length
+    ? `<section class="panel"><h2>Locked shopping lists</h2><p>Choose a meal. Snapshots are fixed; current eligible contributions update only net amounts.</p><div class="meal-list">${session.meals.filter((meal) => session.snapshots.some((s) => s.mealId === meal.id)).map((meal) => `<button class="meal-link" type="button" data-action="navigate" data-page="shopping" data-meal="${esc(meal.id)}"><strong>${esc(meal.name)}</strong><span>Open shopping list</span></button>`).join("")}</div></section>`
+    : `<section class="panel"><h2>Shopping lists</h2><p class="notice">Available automatically after the RSVP deadline lock. There is no manual lock action.</p></section>`;
 }
 function rsvpForm(guest) {
   const isPending = guest.status === "PENDING";
@@ -163,7 +232,7 @@ function rsvpForm(guest) {
     <div class="field"><label for="rsvp-status">Response</label><select id="rsvp-status" name="status"><option value="ACCEPTED" ${selectedStatus === "ACCEPTED" ? "selected" : ""}>Accept</option><option value="DECLINED" ${selectedStatus === "DECLINED" ? "selected" : ""}>Decline</option></select></div>
     <div class="field"><label for="guest-age">Age (required if attending)</label><input id="guest-age" name="ageYears" type="number" min="0" max="120" value="${guest.ageYears == null ? "" : esc(guest.ageYears)}"></div>
     <div class="field full"><span class="field-label">Meal attendance</span>${session.meals.map((meal) => `<label class="checkline"><input type="checkbox" name="attendingMeals" value="${esc(meal.id)}" ${guest.mealAttendance?.[meal.id] === "ATTENDING" ? "checked" : ""}> ${esc(meal.name)} · ${esc(prettyDate(meal.scheduledAt))}</label>`).join("") || `<span class="muted">Meals will appear here when scheduled.</span>`}</div>
-    <div class="field full"><label for="guest-dietary">Dietary needs (comma separated)</label><input id="guest-dietary" name="dietaryRestrictions" value="${esc((guest.dietaryRestrictions ?? []).join(", "))}" placeholder="vegetarian, nut-free"></div>
+    <div class="field full"><p class="hint">Use the Dietary page to manage dietary needs.</p></div>
     ${canFirstLate ? `<div class="field full"><p class="notice">Late answers are recorded as LATE_RESPONSE, whether you accept or decline. They are limited to attendance and contributions; menu voting and selection are not available.</p></div>` : ""}
     <div class="field full form-actions"><button class="btn" type="submit">${canFirstLate ? "Submit first late response" : isPending ? "Submit RSVP" : "Update RSVP before deadline"}</button></div>
   </form>`;
@@ -208,7 +277,7 @@ function guestContributions(guest) {
 function shoppingView(meal) {
   const list = shoppingList(session, meal.id);
   const text = list.rows.map((row) => `${row.name}: Confirmed ${row.confirmed} ${row.unit} (net ${row.netConfirmed}); With Buffer ${row.withBuffer} ${row.unit} (net ${row.netWithBuffer})`).join("\n");
-  return `<section class="panel" aria-labelledby="shopping-title"><div class="section-heading"><div><h2 id="shopping-title" tabindex="-1">Shopping list · ${esc(meal.name)}</h2><p>Locked quantities with current compatible contributions subtracted.</p></div><button class="text-button" type="button" data-action="close-shopping">Back</button></div>
+  return `<section class="panel" aria-labelledby="shopping-title"><div class="section-heading"><div><h2 id="shopping-title" tabindex="-1">Shopping list · ${esc(meal.name)}</h2><p>Locked quantities with current compatible contributions subtracted.</p></div><button class="text-button" type="button" data-action="navigate" data-page="shopping">Back</button></div>
     <div id="shopping-list-${esc(meal.id)}">
     ${list.empty ? `<p class="empty">No menu items were in this meal's snapshot. Meal remains visible.</p>` : list.fullyCovered ? `<p class="notice">Current contributions cover both scenarios. Zero rows remain visible below.</p>` : ""}
     ${list.rows.map((row) => `<div class="shopping-row"><strong>${esc(row.name)}</strong>
@@ -223,24 +292,34 @@ function shoppingView(meal) {
 }
 function guestView() {
   const guest = currentGuest();
-  return `<section class="panel"><div class="section-heading"><div><h2>Guest view</h2><p>Choose a fictional demo Guest. No sign-in or separate device is involved.</p></div><span class="status-chip">${esc(guest.status)}</span></div>
-    <div class="field"><label for="active-guest">Demo Guest</label><select id="active-guest">${session.guests.map((person) => `<option value="${esc(person.id)}" ${person.id === guest.id ? "selected" : ""}>${esc(person.displayName)} · ${esc(person.status)}</option>`).join("")}</select></div>
-    <h3 class="spaced">RSVP &amp; meal attendance</h3>${rsvpForm(guest)}
-    <form id="dietary-form" class="grid panel"><div class="field full"><label for="dietary-edit">Dietary profile (comma separated)</label><input id="dietary-edit" name="dietaryRestrictions" value="${esc((guest.dietaryRestrictions ?? []).join(", "))}"></div><div class="field full"><button class="btn secondary" type="submit">Update dietary details</button><p class="hint">After lock, details remain live but do not change the snapshot. Tags are informational, not a medical-safety assertion.</p></div></form>
-    <h3>Published menus</h3>${session.meals.filter((meal) => meal.menuPublished).map((meal) => `<article class="meal-card"><div class="meal-top"><div><p class="meal-type">${esc(meal.type)}</p><h2>${esc(meal.name)}</h2><p class="muted">${esc(prettyDate(meal.scheduledAt))}</p></div></div>${guestMenu(meal, guest)}</article>`).join("") || `<p class="empty">No published menus yet.</p>`}
-    ${guestContributions(guest)}
-  </section>`;
+  if (currentPage === "rsvp") return `<section class="panel"><h2>RSVP &amp; meal attendance</h2>${rsvpForm(guest)}</section>`;
+  if (currentPage === "dietary") return `<section class="panel"><h2>Dietary details</h2>
+    <form id="dietary-form" class="grid"><div class="field full"><label for="dietary-edit">Dietary profile (comma separated)</label><input id="dietary-edit" name="dietaryRestrictions" value="${esc((guest.dietaryRestrictions ?? []).join(", "))}"></div><div class="field full"><button class="btn secondary" type="submit">Update dietary details</button><p class="hint">After lock, details remain live but do not change the snapshot. Tags are informational, not a medical-safety assertion.</p></div></form></section>`;
+  if (currentPage === "contributions") return guestContributions(guest);
+  const selected = mealById(selectedMealId);
+  if (selected?.menuPublished) return `<button type="button" class="text-button" data-action="navigate" data-page="menus">← All menus</button><article class="meal-card"><p class="meal-type">${esc(selected.type)}</p><h2>${esc(selected.name)}</h2><p class="muted">${esc(prettyDate(selected.scheduledAt))}</p>${guestMenu(selected, guest)}</article>`;
+  const published = sortedMeals(session.meals.filter((meal) => meal.menuPublished));
+  return `<section class="panel"><h2>Published menus</h2>${published.length ? `<div class="meal-list">${published.map((meal) => `<button type="button" class="meal-link" data-action="navigate" data-page="menus" data-meal="${esc(meal.id)}"><strong>${esc(meal.name)}</strong><span>${esc(prettyDate(meal.scheduledAt))}</span></button>`).join("")}</div>` : `<p class="empty">No published menus yet.</p>`}</section>`;
 }
 
-function render() {
+function render(preserveDrafts = true) {
+  const drafts = preserveDrafts ? dirtyForms() : [];
   const deadline = new Date(session.event.rsvpDeadline);
   const deadlineText = deadline >= new Date()
     ? `RSVP deadline: ${prettyDate(deadline, { dateStyle: "medium" })}`
     : "Deadline passed · observed automatically";
   root.innerHTML = `<div class="toolbar"><div><strong>Shared demo session</strong><small>${esc(deadlineText)} · refresh resets the session</small></div>
     <div class="field"><label for="role-select">Demo role</label><select id="role-select" aria-label="Switch demo role"><option value="Organizer" ${session.activeRole === "Organizer" ? "selected" : ""}>Organizer</option><option value="Guest" ${session.activeRole === "Guest" ? "selected" : ""}>Guest</option></select></div>
-    ${session.activeRole === "Guest" ? `<span class="pill">${esc(currentGuest().displayName)}</span>` : ""}</div>
+    ${session.activeRole === "Guest" ? `<div class="field"><label for="active-guest">Demo Guest</label><select id="active-guest">${session.guests.map((person) => `<option value="${esc(person.id)}" ${person.id === currentGuest().id ? "selected" : ""}>${esc(person.displayName)} · ${esc(person.status)}</option>`).join("")}</select></div>` : ""}</div>
+    <nav class="page-menu" aria-label="${esc(session.activeRole)} pages"><details><summary>Menu · ${esc(pages[session.activeRole].find(([id]) => id === currentPage)?.[1] ?? "")}</summary><div class="menu-links">${pages[session.activeRole].map(([id, label]) => `<button type="button" data-action="navigate" data-page="${id}" ${id === currentPage ? 'aria-current="page"' : ""}>${esc(label)}</button>`).join("")}</div></details></nav>
+    <h1 id="page-title" class="page-title" tabindex="-1">${esc(pages[session.activeRole].find(([id]) => id === currentPage)?.[1] ?? "")}</h1>
     ${session.activeRole === "Organizer" ? organizerView() : guestView()}`;
+  formBaselines = new Map(Array.from(root.querySelectorAll("form")).map((form) => [formKey(form), JSON.stringify(formValuesForDraft(form))]));
+  const lostDrafts = drafts.filter(({ key, values }) => {
+    const form = Array.from(root.querySelectorAll("form")).find((entry) => formKey(entry) === key);
+    return !form || !restoreDraft(form, values);
+  });
+  if (lostDrafts.length) announce("Some unsaved changes were not applied because the deadline lock made those forms unavailable.", "error");
   if (lastAnnouncement) {
     statusRegion.textContent = lastAnnouncement;
     statusRegion.dataset.kind = statusRegion.dataset.kind || "info";
@@ -261,14 +340,32 @@ function onError(error) {
 
 root.addEventListener("change", (event) => {
   if (event.target.id === "role-select") {
+    if (!mayDiscard()) {
+      event.target.value = session.activeRole;
+      return;
+    }
     session.activeRole = event.target.value;
+    currentPage = session.activeRole === "Organizer" ? "event" : "rsvp";
+    selectedMealId = null;
+    editingContributionId = null;
+    historyIndex += 1;
+    history.pushState(navigationState(), "");
     announce(`Switched to ${session.activeRole} demo view.`, "success");
-    render();
+    render(false);
+    byId("page-title")?.focus();
   }
   if (event.target.id === "active-guest") {
+    if (!mayDiscard()) {
+      event.target.value = session.activeGuestId;
+      return;
+    }
     session.activeGuestId = event.target.value;
+    editingContributionId = null;
+    historyIndex += 1;
+    history.pushState(navigationState(), "");
     announce(`Guest view: ${currentGuest().displayName}.`, "success");
-    render();
+    render(false);
+    byId("page-title")?.focus();
   }
 });
 
@@ -303,7 +400,6 @@ root.addEventListener("submit", (event) => {
       const attendance = Object.fromEntries(session.meals.map((meal) => [meal.id, attending.has(meal.id) ? "ATTENDING" : "NOT_ATTENDING"]));
       submitRsvp(session, currentGuest().id, {
         status: values.status, ageYears: values.ageYears, mealAttendance: attendance,
-        dietaryRestrictions: dietaryValues(values.dietaryRestrictions),
       }, new Date());
       announce("RSVP saved for this session.", "success");
     } else if (form.id === "dietary-form") {
@@ -329,6 +425,7 @@ root.addEventListener("submit", (event) => {
       editingContributionId = null;
       announce("Contribution saved.", "success");
     }
+    formBaselines.set(formKey(form), JSON.stringify(formValuesForDraft(form)));
     render();
   } catch (error) {
     onError(error);
@@ -340,33 +437,29 @@ root.addEventListener("click", async (event) => {
   if (!button) return;
   try {
     const action = button.dataset.action;
-    if (action === "publish") {
+    if (action === "navigate") {
+      moveTo(button.dataset.page, button.dataset.meal || null);
+    } else if (action === "publish") {
       publishMenu(mealById(button.dataset.meal), session.menuItems);
       announce("Menu published for Guests.", "success");
       render();
     } else if (action === "shopping") {
-      const meal = mealById(button.dataset.meal);
-      const card = root.querySelector(`#${CSS.escape(meal.id)}`);
-      const existing = root.querySelector("#shopping-title")?.closest(".panel");
-      if (existing) existing.remove();
-      const view = document.createElement("div");
-      view.innerHTML = shoppingView(meal);
-      (card ?? root.querySelector(".panel")).after(view.firstElementChild);
-      byId("shopping-title")?.focus();
-    } else if (action === "close-shopping") {
-      button.closest(".panel").remove();
+      moveTo("shopping", button.dataset.meal);
     } else if (action === "edit-contribution") {
+      if (!mayDiscard()) return;
       editingContributionId = button.dataset.id;
-      render();
+      render(false);
       byId("contribution-item")?.focus();
     } else if (action === "clear-contribution-edit") {
+      if (!mayDiscard()) return;
       editingContributionId = null;
-      render();
+      render(false);
     } else if (action === "cancel-contribution") {
+      if (!mayDiscard()) return;
       cancelContribution(session, currentGuest().id, button.dataset.id);
       if (editingContributionId === button.dataset.id) editingContributionId = null;
       announce("Your contribution was cancelled.", "success");
-      render();
+      render(false);
     } else if (action === "copy") {
       const text = button.dataset.copy;
       try {
@@ -390,11 +483,46 @@ root.addEventListener("click", async (event) => {
 });
 
 byId("reset-demo").addEventListener("click", () => {
+  if (!mayDiscard()) return;
   session = createSeed();
+  currentPage = "event";
+  selectedMealId = null;
+  editingContributionId = null;
+  historyIndex += 1;
+  history.pushState(navigationState(), "");
   lastAnnouncement = "";
   statusRegion.textContent = "";
-  render();
+  render(false);
   announce("Demo reset to fictional seed data.", "success");
+});
+
+history.replaceState(navigationState(), "");
+window.addEventListener("popstate", (event) => {
+  if (restoringHistory) {
+    restoringHistory = false;
+    return;
+  }
+  const next = event.state;
+  if (!next?.hestia) return;
+  if (!mayDiscard()) {
+    restoringHistory = true;
+    history.go(historyIndex - next.index);
+    return;
+  }
+  historyIndex = next.index;
+  session.activeRole = next.role;
+  session.activeGuestId = next.guestId;
+  currentPage = next.page;
+  selectedMealId = next.mealId;
+  editingContributionId = null;
+  render(false);
+  byId("page-title")?.focus();
+});
+window.addEventListener("beforeunload", (event) => {
+  if (dirtyForms().length) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
 });
 
 function checkDeadline() {

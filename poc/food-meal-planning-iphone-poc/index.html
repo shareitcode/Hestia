@@ -21,18 +21,17 @@
     <main id="main" class="page-shell">
       <section class="intro">
         <p class="eyebrow">One phone · one in-memory session</p>
-        <h1>Plan a meal everyone can share.</h1>
         <p>Switch between Organizer and Guest to try the whole walkthrough. Changes are shared here until you refresh.</p>
       </section>
       <div id="status" class="status-region" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
-      <section class="scope-card" aria-labelledby="scope-title">
-        <div class="scope-heading"><span class="status-dot" aria-hidden="true"></span><h2 id="scope-title">Works / Not yet supported</h2></div>
+      <details class="scope-card">
+        <summary class="scope-heading"><span class="status-dot" aria-hidden="true"></span><strong>Works / Not yet supported</strong></summary>
         <div class="scope-columns">
           <div><h3>Works in this demo</h3><p>Event and RSVP basics, meals, menus, voting, contributions, dietary visibility, automatic deadline lock, quantities, and shopping lists.</p></div>
           <div><h3>Not yet supported</h3><p>Accommodation, cost management, custom age tiers, real invitations or notifications, durable storage, cross-phone sync, server-side deadlines, production sign-in, actual orders, or caterer integrations.</p></div>
         </div>
         <p class="scope-note">Fictional demo data only. Refresh resets everything. Dietary tags are informational, not a medical-safety guarantee.</p>
-      </section>
+      </details>
       <div id="app" aria-live="polite"></div>
       <footer><span>Prototype only · No accounts or external services</span><button id="reset-demo" class="text-button" type="button">Reset demo</button></footer>
     </main>

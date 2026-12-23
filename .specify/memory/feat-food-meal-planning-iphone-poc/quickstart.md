@@ -34,6 +34,8 @@ The tests should use explicit clock instants (no waiting) for RSVP cutoff and lo
 - Pending non-responding Guests transition to `NO_RESPONSE` before the lock snapshot; eligible first-time late responses remain available through the cutoff date.
 - Contribution status/unit compatibility; current net amounts can change without altering snapshot quantities; zero net remains displayed.
 
+With the local preview running, open `/tests/navigation.html` in a browser to run the dependency-free navigation, unsaved-edit, role-switch, and automatic-lock checks; the page reports `PASS` or a failure.
+
 ## Manual iPhone X-sized walkthrough
 
 Use Safari's responsive viewport at **375 × 812 CSS px** (or an iPhone X) and verify:
@@ -41,6 +43,7 @@ Use Safari's responsive viewport at **375 × 812 CSS px** (or an iPhone X) and v
 1. Open a clean seed; confirm a clear scope boundary and fictional demo records. The seed deadline is the end of the current local date.
 2. As Organizer, create/adjust the event and add meals/items; verify date errors, chronological schedule, empty-menu rejection, and publish behavior.
 3. Switch to a seeded Guest, submit or review an RSVP, choose meal attendance, and submit an allowed vote/contribution. Switch back to Organizer and verify shared in-session state and contributor-name visibility.
+   Navigate using the menu: Organizer has Event setup, Meals & menus, Attendance & dietary, and Shopping lists; Guest has RSVP, Dietary, Menus & voting, and Contributions. Open one meal/menu at a time. Change a field and verify navigation, role/Guest switching, and browser Back warn before discarding it; cancel keeps the edit.
 4. Check Confirmed and With Buffer side-by-side in attendance, quantity, dietary, lock, and shopping views; no horizontal overflow or scenario toggle.
 5. To try the automatic lock immediately without changing the device clock, set the RSVP deadline date to yesterday and save. Verify pending Guests become NO_RESPONSE and the snapshot is created once and remains unchanged after a late response. A same-day deadline remains open through the end of the day. Separately test active/resume catch-up with an injected clock.
 6. Verify locked shopping quantities remain fixed while eligible compatible contribution changes affect current net amounts; zero and incomparable rows remain visible.
