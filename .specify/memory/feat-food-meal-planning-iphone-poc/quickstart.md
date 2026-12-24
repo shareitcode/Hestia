@@ -12,6 +12,8 @@ python3 -m http.server 8000 --directory poc/food-meal-planning-iphone-poc
 
 Open `http://localhost:8000` on a desktop browser or a phone that can reach the development machine. No install, package restore, or build step is required.
 
+The interface supports English and French. Change languages using the language selector; the choice and demo data last only for the current in-memory session. Refresh resets the demo. Demo and user-entered data retain their original language so that dietary tags, contribution names, and units match the displayed values.
+
 ## Focused rule tests
 
 Use Node.js with its built-in test runner:
@@ -64,4 +66,4 @@ The Node test suite is the automated business-rule validation. Browser checks sh
 
 ## Pages publication prerequisites
 
-The workflow at `.github/workflows/food-meal-planning-pages.yml` deploys only on push to `feat/food-meal-planning/iphone-poc`, and uploads only the POC app directory. It intentionally omits manual dispatch because GitHub requires a manually triggered workflow file to exist on the default branch, which would violate the no-merge constraint. The feature branch has been pushed, but the first deployment stopped because GitHub Pages is not enabled/configured for this repository (`configure-pages` returned 404). A repository administrator must enable GitHub Pages with **GitHub Actions** as its source, allow the Pages deployment token permissions, and ensure the `github-pages` environment permits this feature branch. After setup, rerun the failed deployment from the Actions page. There is no live URL until that succeeds; keep the POC on this branch and do not merge it to `master` or `main`.
+The workflow at `.github/workflows/food-meal-planning-pages.yml` deploys only on push to `feat/food-meal-planning/iphone-poc`, and uploads only the POC app directory. The deployed POC is at https://shareitcode.github.io/Hestia/. GitHub Pages must use **GitHub Actions** as its source, and the `github-pages` environment must permit this branch. Keep the POC on this branch without merging it to `master` or `main`.

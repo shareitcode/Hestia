@@ -10,30 +10,38 @@
     <script type="module" src="./src/app.mjs"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to main content</a>
+    <a class="skip-link" href="#main" data-i18n="Skip to main content">Skip to main content</a>
     <header class="site-header">
-      <a class="brand" href="#main" aria-label="Hestia food planning home">
+      <a class="brand" href="#main" aria-label="Hestia food planning home" data-i18n-aria-label="Hestia food planning home">
         <span class="brand-mark" aria-hidden="true">H</span>
-        <span><strong>Hestia</strong><small>Food &amp; meal planning</small></span>
+        <span><strong>Hestia</strong><small data-i18n="Food &amp; meal planning">Food &amp; meal planning</small></span>
       </a>
-      <span class="demo-badge">Interactive demo</span>
+      <div class="header-actions">
+        <label class="sr-only" for="language-select" data-i18n="Language / Langue">Language / Langue</label>
+        <select id="language-select" aria-label="Language / Langue" data-i18n-aria-label="Language / Langue">
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+        <span class="demo-badge" data-i18n="Interactive demo">Interactive demo</span>
+      </div>
     </header>
     <main id="main" class="page-shell">
       <section class="intro">
-        <p class="eyebrow">One phone · one in-memory session</p>
-        <p>Switch between Organizer and Guest to try the whole walkthrough. Changes are shared here until you refresh.</p>
+        <p class="eyebrow" data-i18n="One phone · one in-memory session">One phone · one in-memory session</p>
+        <p data-i18n="Switch between Organizer and Guest to try the whole walkthrough. Changes are shared here until you refresh.">Switch between Organizer and Guest to try the whole walkthrough. Changes are shared here until you refresh.</p>
+        <p data-i18n="Demo and entered data keep their original language. Matching uses the displayed text.">Demo and entered data keep their original language. Matching uses the displayed text.</p>
       </section>
       <div id="status" class="status-region" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
       <details class="scope-card">
-        <summary class="scope-heading"><span class="status-dot" aria-hidden="true"></span><strong>Works / Not yet supported</strong></summary>
+        <summary class="scope-heading"><span class="status-dot" aria-hidden="true"></span><strong data-i18n="Works / Not yet supported">Works / Not yet supported</strong></summary>
         <div class="scope-columns">
-          <div><h3>Works in this demo</h3><p>Event and RSVP basics, meals, menus, voting, contributions, dietary visibility, automatic deadline lock, quantities, and shopping lists.</p></div>
-          <div><h3>Not yet supported</h3><p>Accommodation, cost management, custom age tiers, real invitations or notifications, durable storage, cross-phone sync, server-side deadlines, production sign-in, actual orders, or caterer integrations.</p></div>
+          <div><h3 data-i18n="Works in this demo">Works in this demo</h3><p data-i18n="Event and RSVP basics, meals, menus, voting, contributions, dietary visibility, automatic deadline lock, quantities, and shopping lists.">Event and RSVP basics, meals, menus, voting, contributions, dietary visibility, automatic deadline lock, quantities, and shopping lists.</p></div>
+          <div><h3 data-i18n="Not yet supported">Not yet supported</h3><p data-i18n="Accommodation, cost management, custom age tiers, real invitations or notifications, durable storage, cross-phone sync, server-side deadlines, production sign-in, actual orders, or caterer integrations.">Accommodation, cost management, custom age tiers, real invitations or notifications, durable storage, cross-phone sync, server-side deadlines, production sign-in, actual orders, or caterer integrations.</p></div>
         </div>
-        <p class="scope-note">Fictional demo data only. Refresh resets everything. Dietary tags are informational, not a medical-safety guarantee.</p>
+        <p class="scope-note" data-i18n="Fictional demo data only. Refresh resets everything. Dietary tags are informational, not a medical-safety guarantee.">Fictional demo data only. Refresh resets everything. Dietary tags are informational, not a medical-safety guarantee.</p>
       </details>
       <div id="app" aria-live="polite"></div>
-      <footer><span>Prototype only · No accounts or external services</span><button id="reset-demo" class="text-button" type="button">Reset demo</button></footer>
+      <footer><span data-i18n="Prototype only · No accounts or external services">Prototype only · No accounts or external services</span><button id="reset-demo" class="text-button" type="button" data-i18n="Reset demo">Reset demo</button></footer>
     </main>
   </body>
 </html>
