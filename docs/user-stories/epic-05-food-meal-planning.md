@@ -76,6 +76,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
 
 #### Technical Notes
 - scheduledDate must be within event.startDate – event.endDate (inclusive)
+- When a permitted DRAFT event start-date change reschedules its date range, each meal date shifts by the same calendar-day offset; meal local time and linked planning records are preserved (BR-E-010)
 - Meal lifecycle starts at PLANNING status
 - Dual-scenario attendee counts (confirmed vs. with-buffer) displayed on meal cards from the moment RSVPs arrive
 - Age-tier breakdown (adults / children / free) shown on meal detail

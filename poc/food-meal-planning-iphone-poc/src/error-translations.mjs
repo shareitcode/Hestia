@@ -1,4 +1,5 @@
 const frenchErrors = {
+  "Choose valid event dates.": "Choisissez des dates d’événement valides.",
   "Meal or menu item not found.": "Repas ou élément du menu introuvable.",
   "Catering is locked; changes are unavailable.": "La restauration est verrouillée ; les modifications ne sont plus possibles.",
   "Choose a valid RSVP deadline date.": "Choisissez une date limite de réponse valide.",

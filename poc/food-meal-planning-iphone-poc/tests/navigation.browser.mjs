@@ -54,8 +54,8 @@ try {
     return date.toISOString().slice(0, 10);
   };
   const shiftedStart = moveDate(doc.querySelector("#event-start").value, 30);
-  doc.querySelector("#event-start").value = shiftedStart;
-  doc.querySelector("#event-end").value = moveDate(doc.querySelector("#event-end").value, 30);
+  change("#event-start", shiftedStart);
+  assert(doc.querySelector("#event-end").value === moveDate(shiftedStart, 3), "Changing start date should automatically move the end date by the prior period length");
   doc.querySelector("#event-form").requestSubmit();
   navigate("meals");
   doc.querySelector(".meal-link").click();

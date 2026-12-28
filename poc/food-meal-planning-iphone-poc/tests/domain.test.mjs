@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
-  dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
+  dietarySummary, endDateForStartDate, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, shoppingList, sortedMeals,
   submitRsvp, updateEvent, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
 } from "../src/domain.mjs";
@@ -19,6 +19,12 @@ const acceptedInput = (mealId, overrides = {}) => ({
   dietaryRestrictions: [], ...overrides,
 });
 const lock = (session, at = new Date(deadline(session).getTime() + 1)) => evaluateDeadline(session, at);
+
+test("event end date moves by the inclusive existing period when selecting a new start", () => {
+  assert.equal(endDateForStartDate({ startDate: "2027-01-01", endDate: "2027-01-03" }, "2027-02-15"), "2027-02-18");
+  assert.equal(endDateForStartDate({ startDate: "2027-02-27", endDate: "2027-03-01" }, "2028-02-27"), "2028-03-01");
+  assert.throws(() => endDateForStartDate({ startDate: "bad", endDate: "bad" }, "2027-02-15"), /valid event dates/);
+});
 
 test("event date changes shift meal dates by calendar days without changing times or linked data", () => {
   const session = createSeed(new Date(2026, 2, 1, 10));

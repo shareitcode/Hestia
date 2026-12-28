@@ -76,6 +76,17 @@ export function validateMeal(meal, event) {
   return { valid: errors.length === 0, errors };
 }
 
+export function endDateForStartDate(event, startDate) {
+  const start = Date.parse(`${event.startDate}T00:00:00Z`);
+  const end = Date.parse(`${event.endDate}T00:00:00Z`);
+  const nextStart = Date.parse(`${startDate}T00:00:00Z`);
+  if (![start, end, nextStart].every(Number.isFinite) || end < start) {
+    throw new Error("Choose valid event dates.");
+  }
+  const periodDays = Math.floor((end - start) / 86400000) + 1;
+  return new Date(nextStart + periodDays * 86400000).toISOString().slice(0, 10);
+}
+
 export function updateEvent(session, candidate) {
   if (session.deadlineObserved || session.snapshots.length) throw new Error("Event setup is read-only after the catering snapshot.");
   const result = validateEvent(candidate);

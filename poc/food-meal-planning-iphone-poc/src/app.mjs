@@ -3,7 +3,7 @@ import { translateError } from "./error-translations.mjs";
 import { displayEnum, formatDate, t, translateShell } from "./i18n.mjs";
 import {
   AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
-  dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
+  dietarySummary, endDateForStartDate, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, setMealAttendance, shoppingList,
   sortedMeals, submitRsvp, updateDietaryRestrictions, updateEvent, updateMeal, updateMenuItem, validateMeal, voteSummary,
 } from "./domain.mjs";
@@ -400,6 +400,14 @@ function onError(error) {
 }
 
 root.addEventListener("change", (event) => {
+  if (event.target.id === "event-start") {
+    try {
+      byId("event-end").value = endDateForStartDate(session.event, event.target.value);
+    } catch (error) {
+      onError(error);
+      return;
+    }
+  }
   if (event.target.id === "role-select") {
     if (!mayDiscard()) {
       event.target.value = session.activeRole;
