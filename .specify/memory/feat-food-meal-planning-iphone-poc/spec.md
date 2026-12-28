@@ -193,6 +193,7 @@ The iPhone user can readily distinguish the workflows demonstrated by the POC fr
 - **FR-020**: The POC MUST be mobile-first and usable with touch in iPhone X Safari at 375 × 812 CSS pixels, with no horizontal scrolling required for core workflows or the two-scenario comparisons.
 - **FR-021**: The POC MUST NOT be merged into `master` or `main` for deployment. A GitHub Actions Pages workflow MUST deploy only on pushes to `feat/food-meal-planning/iphone-poc` and publish only the POC app artifact; deployment requires repository Pages configuration and permissions for that branch. It MUST NOT require `workflow_dispatch`, which requires the workflow file to exist on the default branch.
 - **FR-022**: Core controls MUST be at least 44 × 44 CSS pixels, have accessible labels, expose validation/status updates to assistive technology, and provide visible keyboard focus.
+- **FR-023**: Menu items and contributions MUST use an explicitly selected unit from kilograms, grams, litres, pieces and portions. Entered pieces and portions are whole numbers; age-weighted results may be fractional. Every pieces contribution requires whole portions per piece, and the total is displayed immediately. Linked eligible contributions convert between grams and kilograms, or from pieces to portions using that total; incomparable quantities remain visible without subtraction. Product-specific weight-to-portion standards are deferred.
 
 ### Key Entities
 
@@ -267,4 +268,5 @@ The iPhone user can readily distinguish the workflows demonstrated by the POC fr
 | FR-011–FR-014 | US4 | SC-003, SC-005 |
 | FR-015–FR-016 | US5 | SC-004 |
 | FR-017–FR-018 | US6 | SC-005, SC-006 |
+| FR-023 | US2, US3, US6 | SC-002, SC-003, SC-005 |
 | FR-020, FR-022 | US7 | SC-006 |

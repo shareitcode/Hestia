@@ -97,7 +97,7 @@ Two meals may share a time; show an overlap warning but permit saving. An unlock
 | `id`, `mealId` | string | Belongs to one meal |
 | `name`, `category` | string | Required; categories may include starters, mains, sides, desserts, and drinks |
 | `description` | string or null | Optional |
-| `plannedQuantity` | `{confirmed, withBuffer, unit}` | Adult-equivalent portions/quantity; Organizer may adjust before lock |
+| `plannedQuantity` | `{confirmed, withBuffer, unit}` | Adult-equivalent quantity using kg, g, litres, pieces or portions; Organizer may adjust before lock; per-adult pieces/portions are whole |
 | `dietaryTags`, `allergens` | string[] | Guest-visible details; tags do not establish medical safety |
 
 Popularity is `LIKE votes / votes cast > 0.60`; do not divide by zero. Popularity is a label/decision aid only. No undocumented automatic quantity multiplier is applied.
@@ -120,7 +120,8 @@ Only `ACCEPTED` Guests may vote on a published, unlocked menu. Organizer sees ag
 | `id`, `guestId`, `mealId` | string | Declaring Guest and meal |
 | `menuItemId` | string or null | Optional link for compatibility-based netting |
 | `itemName` | string | Required |
-| `quantity`, `unit` | number, string | Positive quantity and explicit unit |
+| `quantity`, `unit` | number, enum | Positive quantity and explicit unit: kg, g, litres, pieces or portions; pieces and portions are whole |
+| `portionsPerPiece` | positive integer or null | Required for pieces; total portions = quantity × portionsPerPiece |
 | `status` | enum | `TENTATIVE`, `CONFIRMED`, `CANCELLED` |
 
 Guests can edit/cancel their own contributions when otherwise eligible. Guest view shows duplicate-item counts but not other contributor names; Organizer view can show names. Only compatible `TENTATIVE` or `CONFIRMED` contributions reduce a shopping-list amount; `CANCELLED` or incomparable contributions do not.
@@ -160,3 +161,4 @@ Meal 1 ── 0..1 CateringSnapshot
 - **Dietary summary**: current restriction counts for eligible meal attendees in both scenarios; do not infer restriction or safety data for unknown/no-response Guests.
 - **Popular**: `likeCount / totalVotesCast > 0.60`, where total includes all cast choices; no votes means not popular.
 - **Shopping list net**: `max(0, lockedScenarioQuantity - compatibleCurrentContributionQuantity)`. Preserve separate rows for incompatible units/unmatched items and keep zero visible.
+- Convert linked eligible g/kg contributions in either direction and pieces to portions using `portionsPerPiece`; never infer the reverse or weight-to-portion conversions.

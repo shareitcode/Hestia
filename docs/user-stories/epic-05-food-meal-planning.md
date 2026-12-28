@@ -138,6 +138,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
 
 #### Technical Notes
 - Items stored in meal_menu_items table with category, name, price_per_unit, allergens[], dietary_tags[]
+- Units are selected from kilograms, grams, litres, pieces and portions; see BR-M-011 for quantity validation and the open weight-to-portion convention.
 - Publish action sets meal.menuPublished = true and triggers status transition
 - Categories: Starters, Mains, Sides, Desserts, Drinks (extendable)
 
@@ -266,6 +267,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
 
 #### Technical Notes
 - Open contribution model: no exclusive slot; duplicates explicitly allowed
+- A contribution in pieces requires whole portions per piece; show the calculated total portions. See BR-M-011.
 - meal_contributions table: (meal_id, user_id, category, item_name, quantity, servings, unit, status, notes)
 - Guest-facing duplicate check: `SELECT COUNT(DISTINCT user_id) WHERE item_name ILIKE ? AND meal_id = ?`
 - Organizer view: full contributor names per item
@@ -389,7 +391,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
    | Mains | Grilled Salmon | 6 kg | 0 kg | 6 kg | €180 |
    | Mains | Vegetarian Lasagna | 3 portions | 0 | 3 portions | €45 |
    | Desserts | Chocolate Fondant | 30 units | 8 units (Tarte Tatin) | 22 units | €66 |
-   | Drinks | Red Wine | 12 bottles | 3 bottles | 9 bottles | €108 |
+   | Drinks | Red Wine | 12 litres | 3 litres | 9 litres | €108 |
 
 5. Summary footer: "Total est. cost: €399 — Contributions offset: €72"
 6. Organizer clicks "Export PDF" → PDF downloads
@@ -414,6 +416,7 @@ Complete meal planning system for cousinade events, covering meal schedule creat
 #### Technical Notes
 - Shopping list always sourced from lockedQuantitiesSnapshot — never from live calculated fields
 - Contributions subtracted: only TENTATIVE and CONFIRMED contributions count (not CANCELLED)
+- Linked quantities convert between grams and kilograms; pieces convert to portions using the Guest's portions-per-piece value. Incomparable quantities remain visible, not subtracted (BR-M-011).
 - Export formats: PDF (server-rendered) and shareable read-only link (token-based, no caterer API in MVP)
 - Row format: `"[Item] — locked: [qty], contributions: [qty], order: [qty] — [cost]"`
 - Dual-scenario figures (confirmed vs. with-buffer) from snapshot shown as reference in list header

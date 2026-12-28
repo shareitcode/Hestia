@@ -19,6 +19,7 @@ This is a UI contract for the static, single-device prototype. There is no publi
 1. Create/edit the demo event foundation: name, start/end date, location, RSVP deadline date, and late RSVP window. Do not ask for a deadline time; responses are on time through the end of that date in the device's local time zone. Reject end-before-start and deadline-at/after-event-start values.
 2. Add meals within the inclusive event date range; show chronological ordering, and warn (without blocking) for equal-time overlaps.
 3. Add categorized menu items, portion/quantity assumptions, dietary tags, and allergen details. Do not publish an empty menu. After lock, disable catering edits and state why.
+   Select units explicitly from kilograms, grams, litres, pieces and portions. Piece/portion inputs per adult are whole; age-weighted totals may be fractional.
 4. Review event/meal Confirmed and With-Buffer attendance, age-weighted quantities, dietary restriction counts, vote totals/proportions, suggestions, popularity (>60% LIKE), and named contributions.
 5. Adjust planned item quantities only before lock.
 6. Review locked shopping lists with both scenario quantities, current eligible compatible contributions, net amounts, zero rows, and separately shown incomparable contributions. Provide Copy and Print actions. Never present an actual order submission.
@@ -28,6 +29,7 @@ This is a UI contract for the static, single-device prototype. There is no publi
 - Select a seeded demo Guest and submit a first RSVP, including meal attendance and age (required when attending). Manage dietary details separately on the Dietary page.
 - `ACCEPTED` Guests may view a published menu and vote `LIKE`, `DISLIKE`, `NEUTRAL`, or `NONE_OF_THESE`, optionally suggesting an alternative. Their vote may be revised only before lock.
 - `ACCEPTED` Guests may vote while the menu is published and unlocked, and may declare/edit/cancel food contributions.
+- Contributions use the shared unit list. For pieces, require whole portions per piece and immediately show the calculated total; pieces and portions quantities are whole.
 - `LATE_RESPONSE` Guests may declare/edit/cancel contributions but cannot vote or select menu items. `PENDING`, `DECLINED`, and `NO_RESPONSE` Guests cannot contribute directly; a `NO_RESPONSE` Guest must first submit an eligible first-ever late response.
 - Show duplicate counts without other contributors' names. `DECLINED` Guests cannot vote or contribute; exclude their prior votes from current summaries.
 - A first-ever `NO_RESPONSE` Guest may Accept or Decline after the RSVP deadline and through the end of the inclusive cutoff date (`event start date - lateRsvpWindowDays`); both answers are recorded as `LATE_RESPONSE` and count in Confirmed, with meal quantities limited to meals marked `ATTENDING`. Do not expose RSVP edits, menu selection, or voting for `LATE_RESPONSE`.

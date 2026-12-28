@@ -2,10 +2,10 @@ import { createSeed } from "./seed.mjs";
 import { translateError } from "./error-translations.mjs";
 import { displayEnum, formatDate, t, translateShell } from "./i18n.mjs";
 import {
-  AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
+  AGE_TIERS, FOOD_UNITS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, endDateForStartDate, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, setMealAttendance, shoppingList,
-  sortedMeals, submitRsvp, updateDietaryRestrictions, updateEvent, updateMeal, updateMenuItem, validateMeal, voteSummary,
+  sortedMeals, submitRsvp, updateDietaryRestrictions, updateEvent, updateMeal, updateMenuItem, validateMeal, validatePlannedQuantity, voteSummary,
 } from "./domain.mjs";
 
 let session = createSeed();
@@ -35,7 +35,7 @@ const pages = {
 };
 
 function formKey(form) {
-  return form.id || `${form.className}:${form.dataset.meal ?? form.dataset.item ?? ""}`;
+  return form.getAttribute("id") || `${form.className}:${form.dataset.meal ?? form.dataset.item ?? ""}`;
 }
 function formValuesForDraft(form) {
   return Array.from(form.elements)
@@ -112,6 +112,31 @@ function translatedAnnouncement() {
 function categoryLabel(value) {
   return t(value, language);
 }
+function unitLabel(unit) {
+  const labels = { kg: "Kilograms (kg)", g: "Grams (g)", litres: "Litres (L)", pieces: "Pieces", portions: "Portions" };
+  return t(labels[unit] ?? unit, language);
+}
+function unitOptions(selected = "") {
+  return `<option value="" ${selected ? "" : "selected"}>${t("Choose a unit", language)}</option>${FOOD_UNITS.map((unit) => `<option value="${unit}" ${unit === selected ? "selected" : ""}>${unitLabel(unit)}</option>`).join("")}`;
+}
+function contributionText(entry) {
+  const pieces = entry.unit === "pieces" ? ` · ${entry.portionsPerPiece} ${t("Portions per piece", language)} · ${entry.quantity * entry.portionsPerPiece} ${t("Portions", language)}` : "";
+  return `${entry.quantity} ${unitLabel(entry.unit)}${pieces}`;
+}
+function syncUnitForm(form) {
+  const unit = form.elements.unit?.value;
+  const quantity = form.elements.plannedPerAdult ?? form.elements.quantity;
+  if (quantity && unit !== undefined) quantity.step = ["pieces", "portions"].includes(unit) ? "1" : "any";
+  if (form.getAttribute("id") !== "contribution-form") return;
+  const portions = form.elements.portionsPerPiece;
+  const field = form.querySelector("#portions-per-piece-field");
+  field.hidden = unit !== "pieces";
+  portions.required = unit === "pieces";
+  const count = Number(quantity.value);
+  const perPiece = Number(portions.value);
+  const valid = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(perPiece) && perPiece > 0 && Number.isSafeInteger(count * perPiece);
+  form.querySelector("#total-portions").textContent = valid ? `${t("Total portions", language)}: ${count * perPiece}` : "";
+}
 function currentGuest() {
   return session.guests.find((guest) => guest.id === session.activeGuestId) ?? session.guests[0];
 }
@@ -174,7 +199,7 @@ function mealAttendanceSummary(meal) {
   return `<div class="panel">
     <h3>${t("Attendance & portions", language)}</h3>
     ${scenarioBoxes(attendance.confirmed, attendance.withBuffer, t(" people", language))}
-    <div class="data-list">${totals.length ? totals.map(({ item, quantity }) => `<div class="data-row"><div class="row"><strong>${esc(item.name)}</strong><span class="muted">${esc(item.unit)}</span></div>${scenarioBoxes(quantity.confirmed, quantity.withBuffer, ` ${item.unit}`)}<div class="row small"><span>${t("Votes:", language)} ${voteSummary(session, item.id).likeCount}/${voteSummary(session, item.id).total} ${t("like", language)}${voteSummary(session, item.id).popular ? t(" · Popular (>60%)", language) : ""}</span><span>${esc(categoryLabel(item.category))}</span></div></div>`).join("") : `<p class="empty">${t("No menu items yet.", language)}</p>`}</div>
+    <div class="data-list">${totals.length ? totals.map(({ item, quantity }) => `<div class="data-row"><div class="row"><strong>${esc(item.name)}</strong><span class="muted">${esc(unitLabel(item.unit))}</span></div>${scenarioBoxes(quantity.confirmed, quantity.withBuffer, ` ${unitLabel(item.unit)}`)}<div class="row small"><span>${t("Votes:", language)} ${voteSummary(session, item.id).likeCount}/${voteSummary(session, item.id).total} ${t("like", language)}${voteSummary(session, item.id).popular ? t(" · Popular (>60%)", language) : ""}</span><span>${esc(categoryLabel(item.category))}</span></div></div>`).join("") : `<p class="empty">${t("No menu items yet.", language)}</p>`}</div>
     <h3>${t("Dietary needs & menu coverage", language)}</h3>
     ${Object.keys(summary.withBuffer).length ? `<div class="data-row"><strong>${t("Confirmed", language)}:</strong> ${Object.entries(summary.confirmed).map(([key, count]) => `${esc(key)} ${count}`).join(" · ") || t("None", language)}<br><strong>${t("With Buffer", language)}:</strong> ${Object.entries(summary.withBuffer).map(([key, count]) => `${esc(key)} ${count}`).join(" · ") || t("None", language)}</div>` : `<p class="empty">${t("No restrictions reported. This is not a safety assessment.", language)}</p>`}
     ${summary.gaps.length ? `<p class="notice">${t("Coverage gaps to review:", language)} ${summary.gaps.map(esc).join(", ")}. ${t("Tags do not establish medical safety.", language)}</p>` : `<p class="hint">${t("No reported coverage gaps based on the menu tags. Tags do not establish medical safety.", language)}</p>`}
@@ -186,7 +211,7 @@ function organizerContributions(mealId) {
   if (!entries.length) return `<p class="empty">${t("No contributions declared yet.", language)}</p>`;
   return `<div class="data-list">${entries.map((entry) => {
     const guest = session.guests.find((person) => person.id === entry.guestId);
-    return `<div class="data-row row"><span><strong>${esc(entry.itemName)}</strong><small class="muted"> · ${esc(guest?.displayName ?? t("Guest", language))}</small></span><span>${esc(entry.quantity)} ${esc(entry.unit)} · ${displayEnum(entry.status, language)}</span></div>`;
+    return `<div class="data-row row"><span><strong>${esc(entry.itemName)}</strong><small class="muted"> · ${esc(guest?.displayName ?? t("Guest", language))}</small></span><span>${esc(contributionText(entry))} · ${displayEnum(entry.status, language)}</span></div>`;
   }).join("")}</div>`;
 }
 function organizerMenuItem(item, locked) {
@@ -194,15 +219,15 @@ function organizerMenuItem(item, locked) {
   const category = item.category;
   return `<li class="menu-item"><div class="row"><strong>${esc(item.name)}</strong><span class="status-chip">${esc(categoryLabel(category))}</span></div>
     <p class="muted">${esc(item.description || t("No description", language))}</p>
-    <p class="small">${t("Planned per adult:", language)} ${esc(item.plannedPerAdult)} ${esc(item.unit)} · ${t("dietary", language)} ${tagList(item.dietaryTags)} · ${t("allergens", language)} ${tagList(item.allergens)}</p>
+    <p class="small">${t("Planned per adult:", language)} ${esc(item.plannedPerAdult)} ${esc(unitLabel(item.unit))} · ${t("dietary", language)} ${tagList(item.dietaryTags)} · ${t("allergens", language)} ${tagList(item.allergens)}</p>
     <p class="small">${t("Votes:", language)} ${summary.likeCount} ${t("LIKE", language)} / ${summary.total} ${t("cast", language)}${summary.popular ? t(" · Popular (>60%)", language) : ""}</p>
     ${summary.suggestions.length ? `<p class="small">${t("Guest suggestions:", language)} ${summary.suggestions.map(esc).join("; ")}</p>` : ""}
-    ${!locked ? `<form class="quantity-form form-actions" data-item="${esc(item.id)}"><label for="qty-${esc(item.id)}">${t("Adjust per-adult quantity", language)}</label><input id="qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" value="${esc(item.plannedPerAdult)}" aria-label="${t("Per-adult quantity for", language)} ${esc(item.name)}"><button class="btn secondary" type="submit">${t("Save quantity", language)}</button></form>
+    ${!locked ? `<form class="quantity-form form-actions" data-item="${esc(item.id)}"><label for="qty-${esc(item.id)}">${t("Adjust per-adult quantity", language)}</label><input id="qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="${["pieces", "portions"].includes(item.unit) ? "1" : "any"}" required value="${esc(item.plannedPerAdult)}" aria-label="${t("Per-adult quantity for", language)} ${esc(item.name)}"><button class="btn secondary" type="submit">${t("Save quantity", language)}</button></form>
     <details><summary>${t("Edit menu item", language)}</summary><form class="edit-item-form grid" data-item="${esc(item.id)}">
       <div class="field"><label for="edit-name-${esc(item.id)}">${t("Item name", language)}</label><input id="edit-name-${esc(item.id)}" name="name" required value="${esc(item.name)}"></div>
       <div class="field"><label for="edit-category-${esc(item.id)}">${t("Category", language)}</label><select id="edit-category-${esc(item.id)}" name="category">${["Mains", "Starters", "Sides", "Desserts", "Drinks"].map((category) => `<option value="${category}" ${item.category === category ? "selected" : ""}>${t(category, language)}</option>`).join("")}</select></div>
-      <div class="field"><label for="edit-qty-${esc(item.id)}">${t("Per-adult quantity", language)}</label><input id="edit-qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" required value="${esc(item.plannedPerAdult)}"></div>
-      <div class="field"><label for="edit-unit-${esc(item.id)}">${t("Unit", language)}</label><input id="edit-unit-${esc(item.id)}" name="unit" required value="${esc(item.unit)}"></div>
+      <div class="field"><label for="edit-qty-${esc(item.id)}">${t("Per-adult quantity", language)}</label><input id="edit-qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="any" required value="${esc(item.plannedPerAdult)}"></div>
+      <div class="field"><label for="edit-unit-${esc(item.id)}">${t("Unit", language)}</label><select id="edit-unit-${esc(item.id)}" name="unit" required>${unitOptions(item.unit)}</select></div>
       <div class="field full"><label for="edit-description-${esc(item.id)}">${t("Description", language)}</label><input id="edit-description-${esc(item.id)}" name="description" value="${esc(item.description)}"></div>
       <div class="field"><label for="edit-tags-${esc(item.id)}">${t("Dietary tags (comma separated)", language)}</label><input id="edit-tags-${esc(item.id)}" name="dietaryTags" value="${esc(item.dietaryTags.join(", "))}"></div>
       <div class="field"><label for="edit-allergens-${esc(item.id)}">${t("Allergens (comma separated)", language)}</label><input id="edit-allergens-${esc(item.id)}" name="allergens" value="${esc(item.allergens.join(", "))}"></div>
@@ -229,11 +254,11 @@ function organizerMealCard(meal) {
       ${!locked ? `<button type="button" class="btn secondary" data-action="publish" data-meal="${esc(meal.id)}">${t("Publish menu", language)}</button>` : ""}
       ${locked ? `<button type="button" class="btn secondary" data-action="shopping" data-meal="${esc(meal.id)}">${t("Open shopping list", language)}</button>` : ""}
     </div>
-    ${!locked ? `<div class="panel"><h3>${t("Add menu item", language)}</h3><form class="item-form grid" data-meal="${esc(meal.id)}">
+    ${!locked ? `<div class="panel"><h3>${t("Add menu item", language)}</h3><p class="hint">${t("Weight-to-portion conversion is not yet available.", language)}</p><form class="item-form grid" data-meal="${esc(meal.id)}">
       <div class="field"><label for="item-name-${esc(meal.id)}">${t("Item name", language)}</label><input id="item-name-${esc(meal.id)}" name="name" required></div>
       <div class="field"><label for="item-category-${esc(meal.id)}">${t("Category", language)}</label><select id="item-category-${esc(meal.id)}" name="category">${["Mains", "Starters", "Sides", "Desserts", "Drinks"].map((category) => `<option value="${category}">${t(category, language)}</option>`).join("")}</select></div>
-      <div class="field"><label for="item-qty-${esc(meal.id)}">${t("Per-adult quantity", language)}</label><input id="item-qty-${esc(meal.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" value="1" required></div>
-      <div class="field"><label for="item-unit-${esc(meal.id)}">${t("Unit", language)}</label><input id="item-unit-${esc(meal.id)}" name="unit" value="servings" required></div>
+      <div class="field"><label for="item-qty-${esc(meal.id)}">${t("Per-adult quantity", language)}</label><input id="item-qty-${esc(meal.id)}" name="plannedPerAdult" type="number" min="0" step="any" value="1" required></div>
+      <div class="field"><label for="item-unit-${esc(meal.id)}">${t("Unit", language)}</label><select id="item-unit-${esc(meal.id)}" name="unit" required>${unitOptions()}</select></div>
       <div class="field full"><label for="item-description-${esc(meal.id)}">${t("Description", language)}</label><input id="item-description-${esc(meal.id)}" name="description"></div>
       <div class="field"><label for="item-tags-${esc(meal.id)}">${t("Dietary tags (comma separated)", language)}</label><input id="item-tags-${esc(meal.id)}" name="dietaryTags" placeholder="${t("vegetarian, gluten-free", language)}"></div>
       <div class="field"><label for="item-allergens-${esc(meal.id)}">${t("Allergens (comma separated)", language)}</label><input id="item-allergens-${esc(meal.id)}" name="allergens" placeholder="${t("wheat, dairy", language)}"></div>
@@ -318,11 +343,12 @@ function guestContributions(guest) {
   const editing = session.contributions.find((entry) => entry.id === editingContributionId && entry.guestId === guest.id);
   const eligible = ["ACCEPTED", "LATE_RESPONSE"].includes(guest.status);
   return `<div class="panel"><h3>${t("Your contributions", language)}</h3>
-    ${mine.length ? `<div class="data-list">${mine.map((entry) => `<div class="data-row row"><span>${esc(entry.itemName)} · ${esc(entry.quantity)} ${esc(entry.unit)} <span class="status-chip">${displayEnum(entry.status, language)}</span></span><span class="meal-actions"><button class="btn secondary" data-action="edit-contribution" data-id="${esc(entry.id)}" type="button" aria-label="${t("Edit your", language)} ${esc(entry.itemName)} ${t("contribution", language)}">${t("Edit", language)}</button><button class="btn danger" data-action="cancel-contribution" data-id="${esc(entry.id)}" type="button" aria-label="${t("Cancel your", language)} ${esc(entry.itemName)} ${t("contribution", language)}">${t("Cancel", language)}</button></span></div>`).join("")}</div>` : `<p class="empty">${t("No active contributions from you.", language)}</p>`}
+    ${mine.length ? `<div class="data-list">${mine.map((entry) => `<div class="data-row row"><span>${esc(entry.itemName)} · ${esc(contributionText(entry))} <span class="status-chip">${displayEnum(entry.status, language)}</span></span><span class="meal-actions"><button class="btn secondary" data-action="edit-contribution" data-id="${esc(entry.id)}" type="button" aria-label="${t("Edit your", language)} ${esc(entry.itemName)} ${t("contribution", language)}">${t("Edit", language)}</button><button class="btn danger" data-action="cancel-contribution" data-id="${esc(entry.id)}" type="button" aria-label="${t("Cancel your", language)} ${esc(entry.itemName)} ${t("contribution", language)}">${t("Cancel", language)}</button></span></div>`).join("")}</div>` : `<p class="empty">${t("No active contributions from you.", language)}</p>`}
     ${eligible ? `<form id="contribution-form" class="grid"><input type="hidden" name="id" value="${esc(editing?.id ?? "")}"><div class="field"><label for="contribution-meal">${t("Meal", language)}</label><select id="contribution-meal" name="mealId" required>${session.meals.filter((meal) => !meal.cancelled).map((meal) => `<option value="${esc(meal.id)}" ${editing?.mealId === meal.id ? "selected" : ""}>${esc(meal.name)}</option>`).join("")}</select></div>
       <div class="field"><label for="contribution-item">${t("Contribution", language)}</label><input id="contribution-item" name="itemName" required value="${esc(editing?.itemName ?? "")}"></div>
-      <div class="field"><label for="contribution-qty">${t("Quantity", language)}</label><input id="contribution-qty" name="quantity" type="number" min="0.01" step="0.01" required value="${esc(editing?.quantity ?? "")}"></div>
-      <div class="field"><label for="contribution-unit">${t("Unit", language)}</label><input id="contribution-unit" name="unit" placeholder="${t("kg, servings, pieces", language)}" required value="${esc(editing?.unit ?? "")}"></div>
+      <div class="field"><label for="contribution-qty">${t("Quantity", language)}</label><input id="contribution-qty" name="quantity" type="number" min="0" step="any" required value="${esc(editing?.quantity ?? "")}"></div>
+      <div class="field"><label for="contribution-unit">${t("Unit", language)}</label><select id="contribution-unit" name="unit" required>${unitOptions(editing?.unit)}</select></div>
+      <div class="field" id="portions-per-piece-field"><label for="portions-per-piece">${t("Portions per piece", language)}</label><input id="portions-per-piece" name="portionsPerPiece" type="number" min="1" step="1" value="${esc(editing?.portionsPerPiece ?? "")}"><output id="total-portions" aria-live="polite"></output></div>
       <div class="field"><label for="contribution-link">${t("Matching menu item (optional)", language)}</label><select id="contribution-link" name="menuItemId"><option value="">${t("Unmatched / other", language)}</option>${session.menuItems.map((item) => `<option value="${esc(item.id)}" ${editing?.menuItemId === item.id ? "selected" : ""}>${esc(item.name)}</option>`).join("")}</select></div>
       <div class="field"><label for="contribution-status">${t("Status", language)}</label><select id="contribution-status" name="status"><option value="TENTATIVE" ${editing?.status !== "CONFIRMED" ? "selected" : ""}>${t("Tentative", language)}</option><option value="CONFIRMED" ${editing?.status === "CONFIRMED" ? "selected" : ""}>${t("Confirmed", language)}</option></select></div>
       <div class="field full form-actions"><button class="btn" type="submit">${editing ? t("Save contribution changes", language) : t("Declare contribution", language)}</button>${editing ? `<button class="btn secondary" type="button" data-action="clear-contribution-edit">${t("Stop editing", language)}</button>` : ""}</div></form>` : `<p class="notice">${t("Only ACCEPTED or eligible LATE_RESPONSE Guests can contribute. A NO_RESPONSE Guest must first submit a late response.", language)}</p>`}
@@ -330,17 +356,17 @@ function guestContributions(guest) {
 }
 function shoppingView(meal) {
   const list = shoppingList(session, meal.id);
-  const text = list.rows.map((row) => `${row.name}: ${t("Confirmed", language)} ${row.confirmed} ${row.unit} (${t("net", language)} ${row.netConfirmed}); ${t("With Buffer", language)} ${row.withBuffer} ${row.unit} (${t("net", language)} ${row.netWithBuffer})`).join("\n");
+  const text = list.rows.map((row) => `${row.name}: ${t("Confirmed", language)} ${row.confirmed} ${unitLabel(row.unit)} (${t("net", language)} ${row.netConfirmed}); ${t("With Buffer", language)} ${row.withBuffer} ${unitLabel(row.unit)} (${t("net", language)} ${row.netWithBuffer})`).join("\n");
   return `<section class="panel" aria-labelledby="shopping-title"><div class="section-heading"><div><h2 id="shopping-title" tabindex="-1">${t("Shopping list", language)} · ${esc(meal.name)}</h2><p>${t("Locked quantities with current compatible contributions subtracted.", language)}</p></div><button class="text-button" type="button" data-action="navigate" data-page="shopping">${t("Back", language)}</button></div>
     <div id="shopping-list-${esc(meal.id)}">
     ${list.empty ? `<p class="empty">${t("No menu items were in this meal's snapshot. Meal remains visible.", language)}</p>` : list.fullyCovered ? `<p class="notice">${t("Current contributions cover both scenarios. Zero rows remain visible below.", language)}</p>` : ""}
     ${list.rows.map((row) => `<div class="shopping-row"><strong>${esc(row.name)}</strong>
-      ${scenarioBoxes(`${row.confirmed} ${row.unit}`, `${row.withBuffer} ${row.unit}`)}
-      <p>${t("Compatible eligible contributions:", language)} ${esc(row.contributed)} ${esc(row.unit)}</p>
-      <div class="scenario-grid"><div class="scenario"><strong>${t("Net to buy · Confirmed", language)}</strong><b>${esc(row.netConfirmed)} ${esc(row.unit)}</b></div><div class="scenario"><strong>${t("Net to buy · With Buffer", language)}</strong><b>${esc(row.netWithBuffer)} ${esc(row.unit)}</b></div></div>
-      ${row.unmatched.length ? `<p class="notice">${t("Incompatible contributions not subtracted:", language)} ${row.unmatched.map((c) => `${esc(c.itemName)} ${esc(c.quantity)} ${esc(c.unit)}`).join("; ")}</p>` : ""}
+      ${scenarioBoxes(`${row.confirmed} ${unitLabel(row.unit)}`, `${row.withBuffer} ${unitLabel(row.unit)}`)}
+      <p>${t("Compatible eligible contributions:", language)} ${esc(row.contributed)} ${esc(unitLabel(row.unit))}</p>
+      <div class="scenario-grid"><div class="scenario"><strong>${t("Net to buy · Confirmed", language)}</strong><b>${esc(row.netConfirmed)} ${esc(unitLabel(row.unit))}</b></div><div class="scenario"><strong>${t("Net to buy · With Buffer", language)}</strong><b>${esc(row.netWithBuffer)} ${esc(unitLabel(row.unit))}</b></div></div>
+      ${row.unmatched.length ? `<p class="notice">${t("Incompatible contributions not subtracted:", language)} ${row.unmatched.map((c) => `${esc(c.itemName)} ${esc(contributionText(c))}`).join("; ")}</p>` : ""}
     </div>`).join("")}
-    ${list.unmatched.length ? `<h3>${t("Unmatched / incompatible contributions", language)}</h3>${list.unmatched.map((entry) => { const guest = session.guests.find((person) => person.id === entry.guestId); return `<p class="data-row">${esc(entry.itemName)} — ${esc(entry.quantity)} ${esc(entry.unit)} · ${esc(guest?.displayName ?? t("Guest", language))} (${t("not subtracted", language)})</p>`; }).join("")}` : ""}
+    ${list.unmatched.length ? `<h3>${t("Unmatched / incompatible contributions", language)}</h3>${list.unmatched.map((entry) => { const guest = session.guests.find((person) => person.id === entry.guestId); return `<p class="data-row">${esc(entry.itemName)} — ${esc(contributionText(entry))} · ${esc(guest?.displayName ?? t("Guest", language))} (${t("not subtracted", language)})</p>`; }).join("")}` : ""}
     </div><div class="form-actions"><button class="btn" type="button" data-action="copy" data-copy="${esc(text)}">${t("Copy list", language)}</button><button class="btn secondary" type="button" data-action="print">${t("Print", language)}</button></div>
   </section>`;
 }
@@ -381,6 +407,7 @@ function render(preserveDrafts = true) {
     const form = Array.from(root.querySelectorAll("form")).find((entry) => formKey(entry) === key);
     return !form || !restoreDraft(form, values);
   });
+  root.querySelectorAll(".item-form, .edit-item-form, #contribution-form").forEach(syncUnitForm);
   if (byId("event-start")) displayedEventStart = byId("event-start").value;
   if (lostDrafts.length) announce("Some unsaved changes were not applied because the deadline lock made those forms unavailable.", "error");
   if (lastAnnouncement) {
@@ -402,6 +429,8 @@ function onError(error) {
 }
 
 root.addEventListener("change", (event) => {
+  const form = event.target.closest("form");
+  if (form?.matches(".item-form, .edit-item-form, #contribution-form")) syncUnitForm(form);
   if (event.target.id === "event-start") {
     const newStart = event.target.value;
     try {
@@ -441,6 +470,11 @@ root.addEventListener("change", (event) => {
     render(false);
     byId("page-title")?.focus();
   }
+});
+
+root.addEventListener("input", (event) => {
+  const form = event.target.closest("#contribution-form");
+  if (form) syncUnitForm(form);
 });
 
 byId("language-select").addEventListener("change", (event) => {
@@ -499,8 +533,7 @@ root.addEventListener("submit", (event) => {
     } else if (form.classList.contains("quantity-form")) {
       if (isLocked()) throw new Error("Catering is locked; quantity edits are unavailable.");
       const item = session.menuItems.find((entry) => entry.id === form.dataset.item);
-      const value = Number(form.elements.plannedPerAdult.value);
-      if (!Number.isFinite(value) || value < 0) throw new Error("Enter a non-negative quantity.");
+      const value = validatePlannedQuantity(form.elements.plannedPerAdult.value, item.unit);
       item.plannedPerAdult = value;
       announce("Planned quantity updated.", "success");
     } else if (form.classList.contains("vote-form")) {

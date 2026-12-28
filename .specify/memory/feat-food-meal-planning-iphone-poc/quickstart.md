@@ -12,7 +12,9 @@ python3 -m http.server 8000 --directory poc/food-meal-planning-iphone-poc
 
 Open `http://localhost:8000` on a desktop browser or a phone that can reach the development machine. No install, package restore, or build step is required.
 
-The interface supports English and French. Change languages using the language selector; the choice and demo data last only for the current in-memory session. Refresh resets the demo. Demo and user-entered data retain their original language so that dietary tags, contribution names, and units match the displayed values.
+The interface supports English and French. Change languages using the language selector; the choice and demo data last only for the current in-memory session. Refresh resets the demo. Demo and user-entered names and dietary tags retain their original language; unit labels are translated while their underlying values remain unchanged.
+
+Menu items and contributions use the shared unit list: kilograms, grams, litres, pieces and portions. A contribution in pieces requires whole portions per piece and displays its calculated total. Eligible linked contributions convert between g and kg, or from pieces to portions; incompatible quantities stay visible separately. Product-specific weight-to-portion standards remain undecided.
 
 ## Focused rule tests
 

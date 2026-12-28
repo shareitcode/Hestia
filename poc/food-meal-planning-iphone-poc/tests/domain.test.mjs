@@ -6,7 +6,7 @@ import {
   AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, endDateForStartDate, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, shoppingList, sortedMeals,
-  submitRsvp, updateEvent, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
+  submitRsvp, updateEvent, updateMeal, updateMenuItem, validateEvent, validateMeal, validatePlannedQuantity, voteSummary,
 } from "../src/domain.mjs";
 import { createSeed } from "../src/seed.mjs";
 
@@ -213,7 +213,7 @@ test("menu item stores category, quantity, dietary/allergen details and empty pu
   const session = seed();
   const target = meal(session);
   const item = createMenuItem(target, {
-    name: "Herb salad", category: "Sides", plannedPerAdult: "1.5", unit: "bowls",
+    name: "Herb salad", category: "Sides", plannedPerAdult: "1.5", unit: "kg",
     dietaryTags: "vegetarian, gluten-free", allergens: "sesame", description: "Fresh",
   }, "test-menu-item");
   assert.deepEqual(item.dietaryTags, ["vegetarian", "gluten-free"]);
@@ -222,6 +222,68 @@ test("menu item stores category, quantity, dietary/allergen details and empty pu
   assert.throws(() => publishMenu({ ...target, menuPublished: false }, []), /at least one menu item/);
   assert.equal(publishMenu({ ...target, menuPublished: false }, [item]).menuPublished, true);
   assert.throws(() => createMenuItem({ ...target, snapshot: {} }, { name: "X", category: "Mains", plannedPerAdult: 1 }), /locked/);
+});
+
+test("unit selections and whole pieces and portions are validated for menu items and contributions", () => {
+  const session = seed();
+  const item = { name: "Cake", category: "Desserts", plannedPerAdult: 1, unit: "" };
+  assert.throws(() => createMenuItem(meal(session), item), /valid food unit/);
+  assert.throws(() => createMenuItem(meal(session), { ...item, unit: "pieces", plannedPerAdult: 0.5 }), /whole numbers/);
+  assert.throws(() => validatePlannedQuantity(0.5, "portions"), /whole numbers/);
+  assert.equal(validatePlannedQuantity(0, "portions"), 0);
+  assert.equal(validatePlannedQuantity(0.25, "kg"), 0.25);
+  const input = { mealId: meal(session).id, itemName: "Cake", quantity: 2, unit: "pieces" };
+  assert.throws(() => saveContribution(session, "guest-ava", { ...input, unit: "" }, BASE), /valid food unit/);
+  assert.throws(() => saveContribution(session, "guest-ava", input, BASE), /portions per piece/);
+  assert.throws(() => saveContribution(session, "guest-ava", { ...input, portionsPerPiece: 1.5 }, BASE), /portions per piece/);
+  assert.throws(() => saveContribution(session, "guest-ava", { ...input, quantity: 1.5, portionsPerPiece: 8 }, BASE), /whole numbers/);
+  assert.throws(() => saveContribution(session, "guest-ava", { ...input, unit: "portions", quantity: 1.5 }, BASE), /whole numbers/);
+  const saved = saveContribution(session, "guest-ava", { ...input, portionsPerPiece: 8 }, BASE);
+  assert.equal(saved.quantity * saved.portionsPerPiece, 16);
+  const edited = saveContribution(session, "guest-ava", { ...input, id: saved.id, portionsPerPiece: 6 }, BASE);
+  assert.equal(edited.quantity * edited.portionsPerPiece, 12);
+  assert.equal(saveContribution(session, "guest-ava", { ...input, id: saved.id, unit: "kg", quantity: 0.25 }, BASE).portionsPerPiece, null);
+});
+
+test("shopping list converts linked weights and pieces to portions without changing snapshots", () => {
+  const session = seed();
+  const target = session.meals[2];
+  const salad = session.menuItems.find((item) => item.id === "item-salad");
+  salad.mealId = target.id;
+  salad.unit = "g";
+  session.contributions = [];
+  const add = (input) => saveContribution(session, "guest-ava", { mealId: target.id, itemName: "Food", status: "CONFIRMED", ...input }, BASE);
+  add({ menuItemId: "item-roast", quantity: 1, unit: "g" });
+  add({ menuItemId: salad.id, quantity: 0.5, unit: "kg" });
+  const cake = add({ menuItemId: "item-tart", quantity: 2, unit: "pieces", portionsPerPiece: 8 });
+  add({ menuItemId: "item-tart", quantity: 1, unit: "kg" });
+  add({ menuItemId: "item-roast", quantity: 1, unit: "litres" });
+  lock(session);
+  const snapshot = structuredClone(session.snapshots);
+  const result = shoppingList(session, target.id);
+  assert.equal(result.rows.find((row) => row.menuItemId === "item-roast").contributed, 0.001);
+  assert.equal(result.rows.find((row) => row.menuItemId === "item-roast").netConfirmed, 3.749);
+  assert.equal(result.rows.find((row) => row.menuItemId === salad.id).contributed, 500);
+  assert.equal(result.rows.find((row) => row.menuItemId === "item-tart").contributed, 16);
+  assert.ok(result.unmatched.some((entry) => entry.menuItemId === "item-tart" && entry.unit === "kg"));
+  assert.ok(result.unmatched.some((entry) => entry.unit === "litres"));
+  cancelContribution(session, "guest-ava", cake.id);
+  assert.equal(shoppingList(session, target.id).rows.find((row) => row.menuItemId === "item-tart").contributed, 0);
+  assert.deepEqual(session.snapshots, snapshot);
+});
+
+test("pieces use piece counts and portions cannot be converted back to pieces", () => {
+  const session = seed();
+  const item = session.menuItems[0];
+  item.unit = "pieces";
+  session.contributions = [];
+  const base = { mealId: item.mealId, menuItemId: item.id, itemName: item.name };
+  saveContribution(session, "guest-ava", { ...base, quantity: 2, unit: "pieces", portionsPerPiece: 8 }, BASE);
+  saveContribution(session, "guest-ava", { ...base, quantity: 3, unit: "portions" }, BASE);
+  lock(session);
+  const result = shoppingList(session, item.mealId);
+  assert.equal(result.rows.find((row) => row.menuItemId === item.id).contributed, 2);
+  assert.ok(result.unmatched.some((entry) => entry.unit === "portions"));
 });
 
 test("only ACCEPTED Guests vote, can revise; late responses cannot vote; declined votes are excluded", () => {
@@ -247,7 +309,7 @@ test("votes close after deadline even for accepted Guests", () => {
 
 test("contribution permission is limited to accepted and late responses; own edits and cancellations work", () => {
   const session = seed();
-  const input = { mealId: session.meals[0].id, menuItemId: session.menuItems[0].id, itemName: "Fruit bowls", quantity: 2, unit: "bowls" };
+  const input = { mealId: session.meals[0].id, menuItemId: session.menuItems[0].id, itemName: "Fruit bowls", quantity: 2, unit: "portions" };
   assert.throws(() => saveContribution(session, "guest-sam", input, BASE), /Only ACCEPTED or LATE_RESPONSE/);
   assert.throws(() => saveContribution(session, "guest-rene", input, BASE), /Only ACCEPTED or LATE_RESPONSE/);
   assert.throws(() => saveContribution(session, "guest-jules", input, BASE), /Only ACCEPTED or LATE_RESPONSE/);
@@ -391,8 +453,8 @@ test("cancelled, ineligible, unmatched, and incompatible contributions do not si
   const target = session.meals[2];
   lock(session);
   session.contributions.push(
-    { id: "incompatible", guestId: "guest-ava", mealId: target.id, menuItemId: "item-roast", itemName: "Roast vegetables", quantity: 2, unit: "servings", status: "CONFIRMED" },
-    { id: "unmatched", guestId: "guest-leo", mealId: target.id, menuItemId: null, itemName: "Bread", quantity: 2, unit: "loaves", status: "TENTATIVE" },
+    { id: "incompatible", guestId: "guest-ava", mealId: target.id, menuItemId: "item-roast", itemName: "Roast vegetables", quantity: 2, unit: "portions", status: "CONFIRMED" },
+    { id: "unmatched", guestId: "guest-leo", mealId: target.id, menuItemId: null, itemName: "Bread", quantity: 2, unit: "pieces", portionsPerPiece: 8, status: "TENTATIVE" },
     { id: "cancelled", guestId: "guest-ava", mealId: target.id, menuItemId: "item-roast", itemName: "Roast vegetables", quantity: 50, unit: "kg", status: "CANCELLED" },
   );
   const result = shoppingList(session, target.id);

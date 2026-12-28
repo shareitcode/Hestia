@@ -35,11 +35,11 @@ export function createSeed(now = new Date()) {
     { id: "guest-rene", displayName: "René Martin", ageYears: null, status: "DECLINED", submittedAt: new Date(now.getTime() - 900000).toISOString(), lateResponseEligible: false, mealAttendance: {}, dietaryRestrictions: [] },
   ];
   const menuItems = [
-    { id: "item-oats", mealId: meals[0].id, name: "Fruit & oat bowls", category: "Mains", description: "Seasonal fruit with oats", plannedPerAdult: 1, unit: "bowls", dietaryTags: ["vegetarian"], allergens: ["oats"] },
+    { id: "item-oats", mealId: meals[0].id, name: "Fruit & oat bowls", category: "Mains", description: "Seasonal fruit with oats", plannedPerAdult: 1, unit: "portions", dietaryTags: ["vegetarian"], allergens: ["oats"] },
     { id: "item-coffee", mealId: meals[0].id, name: "Coffee", category: "Drinks", description: "Freshly brewed", plannedPerAdult: 1, unit: "litres", dietaryTags: [], allergens: [] },
-    { id: "item-salad", mealId: meals[1].id, name: "Garden salad", category: "Sides", description: "Herbs and greens", plannedPerAdult: 1, unit: "servings", dietaryTags: ["vegetarian", "gluten-free"], allergens: [] },
+    { id: "item-salad", mealId: meals[1].id, name: "Garden salad", category: "Sides", description: "Herbs and greens", plannedPerAdult: 1, unit: "portions", dietaryTags: ["vegetarian", "gluten-free"], allergens: [] },
     { id: "item-roast", mealId: meals[2].id, name: "Roast vegetables", category: "Mains", description: "Root vegetables and herbs", plannedPerAdult: 1.5, unit: "kg", dietaryTags: ["vegetarian", "gluten-free", "nut-free"], allergens: [] },
-    { id: "item-tart", mealId: meals[2].id, name: "Apple tart", category: "Desserts", description: "Baked on site", plannedPerAdult: 1, unit: "tarts", dietaryTags: ["vegetarian"], allergens: ["wheat", "dairy"] },
+    { id: "item-tart", mealId: meals[2].id, name: "Apple tart", category: "Desserts", description: "Baked on site", plannedPerAdult: 1, unit: "portions", dietaryTags: ["vegetarian"], allergens: ["wheat", "dairy"] },
   ];
   return {
     event: {
@@ -55,8 +55,8 @@ export function createSeed(now = new Date()) {
     ],
     contributions: [
       { id: "contribution-ava", guestId: "guest-ava", mealId: meals[2].id, menuItemId: "item-roast", itemName: "Roast vegetables", quantity: 1, unit: "kg", status: "TENTATIVE" },
-      { id: "contribution-leo", guestId: "guest-leo", mealId: meals[2].id, menuItemId: "item-tart", itemName: "Apple tart", quantity: 1, unit: "pieces", status: "CONFIRMED" },
-      { id: "contribution-noah", guestId: "guest-noah", mealId: meals[1].id, menuItemId: "item-salad", itemName: "Garden salad", quantity: 2, unit: "servings", status: "CANCELLED" },
+      { id: "contribution-leo", guestId: "guest-leo", mealId: meals[2].id, menuItemId: "item-tart", itemName: "Apple tart", quantity: 1, unit: "pieces", portionsPerPiece: 8, status: "CONFIRMED" },
+      { id: "contribution-noah", guestId: "guest-noah", mealId: meals[1].id, menuItemId: "item-salad", itemName: "Garden salad", quantity: 2, unit: "portions", status: "CANCELLED" },
     ],
     snapshots: [], deadlineObserved: false, activeRole: "Organizer", activeGuestId: "guest-ava", lastDietaryChangeAtByGuest: {},
   };

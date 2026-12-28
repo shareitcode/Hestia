@@ -157,6 +157,14 @@ CANCELLED
 - Export available as printable/shareable format (PDF or similar)
 - The organizer places the actual catering order manually (no system integration with caterers in MVP)
 
+### BR-M-011: Food Units and Contribution Portions
+- Menu items and Guest contributions use an explicitly selected unit: kilograms, grams, litres, pieces, or portions.
+- Entered quantities in pieces and portions are whole numbers; menu quantities per adult may be zero, while contribution quantities must be positive. Age-weighted calculated quantities may be fractional.
+- Every contribution in pieces specifies a positive whole number of portions per piece. The total portions equal the piece count multiplied by portions per piece.
+- A linked contribution in pieces reduces a menu item measured in portions by its calculated total portions; when the item is measured in pieces, its piece count is used. Portions cannot be converted back to pieces without a convention.
+- Convert grams and kilograms when subtracting linked eligible contributions. Do not subtract incomparable or unmatched quantities; show them separately.
+- Product-specific weight per portion and the presentation of catering weight alongside its portion convention remain open decisions. Do not infer a weight-to-portion conversion until they are defined.
+
 ## Relationships
 
 ### Many-to-One
@@ -353,7 +361,7 @@ CANCELLED
       { "item": "carbs", "quantity": { "amount": 4.2, "unit": "KILOGRAMS" } },
       { "item": "vegetables", "quantity": { "amount": 4.5, "unit": "KILOGRAMS" } },
       { "item": "desserts", "quantity": { "amount": 30, "unit": "PIECES" } },
-      { "item": "wine", "quantity": { "amount": 12, "unit": "BOTTLES" } }
+      { "item": "wine", "quantity": { "amount": 12, "unit": "LITRES" } }
     ]
   }
 }
@@ -576,7 +584,7 @@ CREATE TABLE meal_menu_items (
   name VARCHAR(200) NOT NULL,
   description TEXT,
   price_per_unit DECIMAL(10,2) NOT NULL,
-  unit_type VARCHAR(50) NOT NULL DEFAULT 'serving',
+  unit_type VARCHAR(50) NOT NULL,
   allergens TEXT[],
   dietary_tags TEXT[],
   image_url VARCHAR(1000),

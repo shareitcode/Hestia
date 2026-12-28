@@ -1,4 +1,7 @@
 const frenchErrors = {
+  "Choose a valid food unit.": "Choisissez une unité alimentaire valide.",
+  "Pieces and portions must be whole numbers.": "Les pièces et les portions doivent être des nombres entiers.",
+  "Enter a valid whole number of portions per piece.": "Saisissez un nombre entier positif de portions par pièce.",
   "Choose valid event dates.": "Choisissez des dates d’événement valides.",
   "Meal or menu item not found.": "Repas ou élément du menu introuvable.",
   "Catering is locked; changes are unavailable.": "La restauration est verrouillée ; les modifications ne sont plus possibles.",

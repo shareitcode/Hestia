@@ -10,6 +10,15 @@ export const AGE_TIERS = Object.freeze([
   Object.freeze({ name: "ADULT", min: 12, max: Infinity, weight: 1 }),
 ]);
 export const VOTE_CHOICES = Object.freeze(["LIKE", "DISLIKE", "NEUTRAL", "NONE_OF_THESE"]);
+export const FOOD_UNITS = Object.freeze(["kg", "g", "litres", "pieces", "portions"]);
+
+export function validatePlannedQuantity(value, unit) {
+  if (!FOOD_UNITS.includes(unit)) throw new Error("Choose a valid food unit.");
+  const quantity = Number(value);
+  if (value === "" || value == null || !Number.isFinite(quantity) || quantity < 0) throw new Error("Enter a valid per-adult quantity.");
+  if (["pieces", "portions"].includes(unit) && !Number.isSafeInteger(quantity)) throw new Error("Pieces and portions must be whole numbers.");
+  return quantity;
+}
 
 const asDate = (value) => value instanceof Date ? value : new Date(value);
 const localEndOfDay = (date) => new Date(
@@ -124,13 +133,12 @@ export function createMenuItem(meal, input, id = `item-${Date.now()}`) {
   if (!String(input.name ?? "").trim() || !String(input.category ?? "").trim()) {
     throw new Error("A menu item needs a name and category.");
   }
-  const perAdult = Number(input.plannedPerAdult);
-  if (!Number.isFinite(perAdult) || perAdult < 0) throw new Error("Enter a valid per-adult quantity.");
+  const perAdult = validatePlannedQuantity(input.plannedPerAdult, input.unit);
   const splitTags = (value) => String(value ?? "").split(",").map((part) => part.trim()).filter(Boolean);
   return {
     id, mealId: meal.id, name: String(input.name).trim(), category: String(input.category).trim(),
     description: String(input.description ?? "").trim(), plannedPerAdult: perAdult,
-    unit: String(input.unit ?? "servings").trim() || "servings",
+    unit: input.unit,
     dietaryTags: splitTags(input.dietaryTags), allergens: splitTags(input.allergens),
   };
 }
@@ -228,7 +236,7 @@ export function portionQuantities(session, mealId, item) {
   };
 }
 
-const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const round = (n) => Number(n.toPrecision(12));
 
 export function voteSummary(session, itemId) {
   const acceptedIds = new Set(session.guests.filter((guest) => guest.status === "ACCEPTED").map((g) => g.id));
@@ -333,17 +341,22 @@ export function saveContribution(session, guestId, input, now = new Date()) {
   if (!meal) throw new Error("Choose a scheduled meal.");
   if (!String(input.itemName ?? "").trim()) throw new Error("Enter a contribution name.");
   const quantity = Number(input.quantity);
-  if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Contribution quantity must be greater than zero.");
+  if (!FOOD_UNITS.includes(input.unit)) throw new Error("Choose a valid food unit.");
+  if (input.quantity === "" || input.quantity == null || !Number.isFinite(quantity) || quantity <= 0) throw new Error("Contribution quantity must be greater than zero.");
+  if (["pieces", "portions"].includes(input.unit) && !Number.isSafeInteger(quantity)) throw new Error("Pieces and portions must be whole numbers.");
+  const portionsPerPiece = input.unit === "pieces" ? Number(input.portionsPerPiece) : null;
+  if (input.unit === "pieces" && (!Number.isSafeInteger(portionsPerPiece) || portionsPerPiece <= 0 || !Number.isSafeInteger(quantity * portionsPerPiece))) {
+    throw new Error("Enter a valid whole number of portions per piece.");
+  }
   const existing = input.id && session.contributions.find((entry) => entry.id === input.id);
   if (existing && existing.guestId !== guestId) throw new Error("You can only edit your own contribution.");
   const contribution = {
     id: input.id || `contribution-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     guestId, mealId: meal.id, menuItemId: input.menuItemId || null,
-    itemName: String(input.itemName).trim(), quantity, unit: String(input.unit ?? "").trim(),
+    itemName: String(input.itemName).trim(), quantity, unit: input.unit, portionsPerPiece,
     status: input.status === "CONFIRMED" ? "CONFIRMED" : "TENTATIVE",
     updatedAt: asDate(now).toISOString(),
   };
-  if (!contribution.unit) throw new Error("Choose a contribution unit.");
   if (existing) Object.assign(existing, contribution);
   else session.contributions.push(contribution);
   return contribution;
@@ -389,6 +402,14 @@ export function evaluateDeadline(session, now = new Date()) {
   return changed;
 }
 
+function quantityInUnit(contribution, unit) {
+  if (contribution.unit === unit) return contribution.quantity;
+  if (contribution.unit === "g" && unit === "kg") return contribution.quantity / 1000;
+  if (contribution.unit === "kg" && unit === "g") return contribution.quantity * 1000;
+  if (contribution.unit === "pieces" && unit === "portions" && Number.isSafeInteger(contribution.portionsPerPiece) && contribution.portionsPerPiece > 0) return contribution.quantity * contribution.portionsPerPiece;
+  return null;
+}
+
 export function shoppingList(session, mealId) {
   const snapshot = session.snapshots.find((entry) => entry.mealId === mealId);
   if (!snapshot) throw new Error("Shopping list is available after the RSVP deadline lock.");
@@ -397,8 +418,8 @@ export function shoppingList(session, mealId) {
     const contributions = session.contributions.filter((entry) =>
       entry.mealId === mealId && entry.menuItemId === locked.menuItemId
       && entry.status !== "CANCELLED" && eligibleContributor(session, entry));
-    const compatible = contributions.filter((entry) => entry.unit === locked.unit);
-    const quantity = compatible.reduce((sum, entry) => sum + entry.quantity, 0);
+    const compatible = contributions.filter((entry) => quantityInUnit(entry, locked.unit) !== null);
+    const quantity = round(compatible.reduce((sum, entry) => sum + quantityInUnit(entry, locked.unit), 0));
     return {
       menuItemId: locked.menuItemId, name: locked.name, unit: locked.unit,
       confirmed: locked.confirmed, withBuffer: locked.withBuffer,
@@ -406,7 +427,7 @@ export function shoppingList(session, mealId) {
       netConfirmed: round(Math.max(0, locked.confirmed - quantity)),
       netWithBuffer: round(Math.max(0, locked.withBuffer - quantity)),
       zeroNet: Math.max(0, locked.confirmed - quantity) === 0 && Math.max(0, locked.withBuffer - quantity) === 0,
-      unmatched: contributions.filter((entry) => entry.unit !== locked.unit),
+      unmatched: contributions.filter((entry) => quantityInUnit(entry, locked.unit) === null),
       sourceItem: item,
     };
   });
@@ -414,7 +435,7 @@ export function shoppingList(session, mealId) {
   const unmatched = session.contributions.filter((entry) =>
     entry.mealId === mealId && entry.status !== "CANCELLED" && eligibleContributor(session, entry)
       && (!entry.menuItemId || !matchedIds.has(entry.menuItemId)
-        || !snapshot.items.some((item) => item.menuItemId === entry.menuItemId && item.unit === entry.unit)));
+        || !snapshot.items.some((item) => item.menuItemId === entry.menuItemId && quantityInUnit(entry, item.unit) !== null)));
   return { mealId, rows, unmatched, empty: rows.length === 0, fullyCovered: rows.length > 0 && rows.every((row) => row.zeroNet) };
 }
 
