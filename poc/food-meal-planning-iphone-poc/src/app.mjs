@@ -21,6 +21,7 @@ let historyIndex = 0;
 let restoringHistory = false;
 let formBaselines = new Map();
 let lastAnnouncementIsError = false;
+let displayedEventStart = session.event.startDate;
 
 const pages = {
   Organizer: [
@@ -380,6 +381,7 @@ function render(preserveDrafts = true) {
     const form = Array.from(root.querySelectorAll("form")).find((entry) => formKey(entry) === key);
     return !form || !restoreDraft(form, values);
   });
+  if (byId("event-start")) displayedEventStart = byId("event-start").value;
   if (lostDrafts.length) announce("Some unsaved changes were not applied because the deadline lock made those forms unavailable.", "error");
   if (lastAnnouncement) {
     statusRegion.textContent = translatedAnnouncement();
@@ -401,9 +403,12 @@ function onError(error) {
 
 root.addEventListener("change", (event) => {
   if (event.target.id === "event-start") {
+    const newStart = event.target.value;
     try {
-      byId("event-end").value = endDateForStartDate(session.event, event.target.value);
+      byId("event-end").value = endDateForStartDate({ startDate: displayedEventStart, endDate: byId("event-end").value }, newStart);
+      displayedEventStart = newStart;
     } catch (error) {
+      displayedEventStart = newStart;
       onError(error);
       return;
     }

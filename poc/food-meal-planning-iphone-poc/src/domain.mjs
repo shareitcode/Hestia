@@ -77,14 +77,20 @@ export function validateMeal(meal, event) {
 }
 
 export function endDateForStartDate(event, startDate) {
-  const start = Date.parse(`${event.startDate}T00:00:00Z`);
-  const end = Date.parse(`${event.endDate}T00:00:00Z`);
-  const nextStart = Date.parse(`${startDate}T00:00:00Z`);
+  const parseDay = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return NaN;
+    const time = Date.parse(`${value}T00:00:00Z`);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+  };
+  const start = parseDay(event.startDate);
+  const end = parseDay(event.endDate);
+  const nextStart = parseDay(startDate);
   if (![start, end, nextStart].every(Number.isFinite) || end < start) {
     throw new Error("Choose valid event dates.");
   }
-  const periodDays = Math.floor((end - start) / 86400000) + 1;
-  return new Date(nextStart + periodDays * 86400000).toISOString().slice(0, 10);
+  const result = new Date(nextStart + (end - start)).toISOString();
+  if (!/^\d{4}-/.test(result)) throw new Error("Choose valid event dates.");
+  return result.slice(0, 10);
 }
 
 export function updateEvent(session, candidate) {

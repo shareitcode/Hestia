@@ -229,7 +229,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
 
 6. **Given** the event is in DRAFT status and has scheduled meals
    **When** I change the start date
-   **Then** the end date advances by the existing event duration in whole days and each meal date shifts by the same calendar-day offset, preserving its local time and linked planning data; the update is atomic and rejected if validation fails
+   **Then** the end date adjusts to preserve the inclusive number of days in the currently displayed range, and each meal date shifts by the same calendar-day offset, preserving its local time and linked planning data; the update is atomic and rejected if validation fails
 
 #### Happy Path
 1. Organizer opens the PUBLISHED event
@@ -246,7 +246,7 @@ Full lifecycle management of cousinade events — from initial creation and conf
   **Expected**: Rejected — same constraint as creation
 
 - **Scenario**: Organizer changes the start date of a DRAFT event with scheduled meals
-  **Expected**: The end date advances by the existing duration in whole days; all meal dates shift by the start-date offset, local times and related RSVP/menu data remain unchanged, and invalid changes save nothing
+  **Expected**: The end date preserves the displayed inclusive duration (1–3 January moved to 15 February ends on 17 February); all meal dates shift by the start-date offset, local times and related RSVP/menu data remain unchanged, and invalid changes save nothing
 
 - **Scenario**: After updating the RSVP deadline, the new RSVP deadline would be after the end of the late RSVP cutoff date
   **Expected**: System alerts organizer; organizer must also reduce lateRsvpWindowDays or reconsider the deadline

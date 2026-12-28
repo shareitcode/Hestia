@@ -21,9 +21,12 @@ const acceptedInput = (mealId, overrides = {}) => ({
 const lock = (session, at = new Date(deadline(session).getTime() + 1)) => evaluateDeadline(session, at);
 
 test("event end date moves by the inclusive existing period when selecting a new start", () => {
-  assert.equal(endDateForStartDate({ startDate: "2027-01-01", endDate: "2027-01-03" }, "2027-02-15"), "2027-02-18");
-  assert.equal(endDateForStartDate({ startDate: "2027-02-27", endDate: "2027-03-01" }, "2028-02-27"), "2028-03-01");
+  assert.equal(endDateForStartDate({ startDate: "2027-01-01", endDate: "2027-01-03" }, "2027-02-15"), "2027-02-17");
+  assert.equal(endDateForStartDate({ startDate: "2027-02-27", endDate: "2027-03-01" }, "2028-02-27"), "2028-02-29");
+  assert.equal(endDateForStartDate({ startDate: "2027-12-31", endDate: "2027-12-31" }, "2028-01-01"), "2028-01-01");
   assert.throws(() => endDateForStartDate({ startDate: "bad", endDate: "bad" }, "2027-02-15"), /valid event dates/);
+  assert.throws(() => endDateForStartDate({ startDate: "2027-02-30", endDate: "2027-03-03" }, "2027-04-01"), /valid event dates/);
+  assert.throws(() => endDateForStartDate({ startDate: "2027-01-03", endDate: "2027-01-01" }, "2027-04-01"), /valid event dates/);
 });
 
 test("event date changes shift meal dates by calendar days without changing times or linked data", () => {

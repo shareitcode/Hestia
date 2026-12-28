@@ -100,8 +100,9 @@ DRAFT → PUBLISHED → ACTIVE → COMPLETED → ARCHIVED
 - Each new event requires a fresh invitation cycle (organizer reviews and sends new invitations)
 
 ### BR-E-010: Align Event and Meal Dates When Rescheduling
-- When an Organizer changes the start date of an event in a lifecycle state where date edits are allowed, the end date moves by the event's existing duration in whole days.
-- For this rule, duration in days is `(oldEndDate - oldStartDate) + 1`; the new end date is `newStartDate + durationDays`. For example, an event from 2027-01-01 through 2027-01-03 moved to 2027-02-15 ends on 2027-02-18.
+- When an Organizer changes the start date of an event in a lifecycle state where date edits are allowed, automatically adjust the end date to preserve the currently displayed date range's inclusive number of calendar days.
+- The new end date is `newStartDate + (oldEndDate - oldStartDate)` calendar days. For example, an event from 2027-01-01 through 2027-01-03 moved to 2027-02-15 ends on 2027-02-17. A one-day event remains one day.
+- The Organizer can manually change the end date; subsequent start-date changes use the currently displayed dates, including unsaved edits. If the previous displayed range is incomplete or invalid, leave the end date unchanged and show a validation message.
 - Every scheduled meal moves by the same calendar-day offset as the event start date changes; its local scheduled time is preserved.
 - The event date range and all affected meal dates are validated and saved atomically. If the change is invalid, no event or meal dates are changed.
 - RSVPs, meal attendance, menu items, votes, and contributions remain linked to the same meals; rescheduling does not recreate or discard them.
