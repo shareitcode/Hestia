@@ -2,10 +2,10 @@ import { createSeed } from "./seed.mjs";
 import { translateError } from "./error-translations.mjs";
 import { displayEnum, formatDate, t, translateShell } from "./i18n.mjs";
 import {
-  AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem,
+  AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, setMealAttendance, shoppingList,
-  sortedMeals, submitRsvp, updateDietaryRestrictions, validateEvent, validateMeal, voteSummary,
+  sortedMeals, submitRsvp, updateDietaryRestrictions, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
 } from "./domain.mjs";
 
 let session = createSeed();
@@ -123,6 +123,19 @@ function mealById(id) {
 function mealItems(mealId) {
   return session.menuItems.filter((item) => item.mealId === mealId);
 }
+function voteDetails(votes) {
+  return votes.map((vote) => {
+    const guest = session.guests.find((person) => person.id === vote.guestId);
+    const item = session.menuItems.find((entry) => entry.id === vote.menuItemId);
+    return `${guest?.displayName ?? t("Guest", language)}: ${item?.name ?? vote.menuItemId}`;
+  }).join(", ") || t("None", language);
+}
+function contributionDetails(contributions) {
+  return contributions.map((entry) => {
+    const guest = session.guests.find((person) => person.id === entry.guestId);
+    return `${guest?.displayName ?? t("Guest", language)}: ${entry.itemName}`;
+  }).join(", ") || t("None", language);
+}
 function tagList(values) {
   return (values ?? []).length ? values.map((value) => `<span class="tag">${esc(value)}</span>`).join("") : `<span class="muted small">${t("None listed", language)}</span>`;
 }
@@ -182,7 +195,17 @@ function organizerMenuItem(item, locked) {
     <p class="small">${t("Planned per adult:", language)} ${esc(item.plannedPerAdult)} ${esc(item.unit)} · ${t("dietary", language)} ${tagList(item.dietaryTags)} · ${t("allergens", language)} ${tagList(item.allergens)}</p>
     <p class="small">${t("Votes:", language)} ${summary.likeCount} ${t("LIKE", language)} / ${summary.total} ${t("cast", language)}${summary.popular ? t(" · Popular (>60%)", language) : ""}</p>
     ${summary.suggestions.length ? `<p class="small">${t("Guest suggestions:", language)} ${summary.suggestions.map(esc).join("; ")}</p>` : ""}
-    ${!locked ? `<form class="quantity-form form-actions" data-item="${esc(item.id)}"><label for="qty-${esc(item.id)}">${t("Adjust per-adult quantity", language)}</label><input id="qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" value="${esc(item.plannedPerAdult)}" aria-label="${t("Per-adult quantity for", language)} ${esc(item.name)}"><button class="btn secondary" type="submit">${t("Save quantity", language)}</button></form>` : ""}</li>`;
+    ${!locked ? `<form class="quantity-form form-actions" data-item="${esc(item.id)}"><label for="qty-${esc(item.id)}">${t("Adjust per-adult quantity", language)}</label><input id="qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" value="${esc(item.plannedPerAdult)}" aria-label="${t("Per-adult quantity for", language)} ${esc(item.name)}"><button class="btn secondary" type="submit">${t("Save quantity", language)}</button></form>
+    <details><summary>${t("Edit menu item", language)}</summary><form class="edit-item-form grid" data-item="${esc(item.id)}">
+      <div class="field"><label for="edit-name-${esc(item.id)}">${t("Item name", language)}</label><input id="edit-name-${esc(item.id)}" name="name" required value="${esc(item.name)}"></div>
+      <div class="field"><label for="edit-category-${esc(item.id)}">${t("Category", language)}</label><select id="edit-category-${esc(item.id)}" name="category">${["Mains", "Starters", "Sides", "Desserts", "Drinks"].map((category) => `<option value="${category}" ${item.category === category ? "selected" : ""}>${t(category, language)}</option>`).join("")}</select></div>
+      <div class="field"><label for="edit-qty-${esc(item.id)}">${t("Per-adult quantity", language)}</label><input id="edit-qty-${esc(item.id)}" name="plannedPerAdult" type="number" min="0" step="0.1" required value="${esc(item.plannedPerAdult)}"></div>
+      <div class="field"><label for="edit-unit-${esc(item.id)}">${t("Unit", language)}</label><input id="edit-unit-${esc(item.id)}" name="unit" required value="${esc(item.unit)}"></div>
+      <div class="field full"><label for="edit-description-${esc(item.id)}">${t("Description", language)}</label><input id="edit-description-${esc(item.id)}" name="description" value="${esc(item.description)}"></div>
+      <div class="field"><label for="edit-tags-${esc(item.id)}">${t("Dietary tags (comma separated)", language)}</label><input id="edit-tags-${esc(item.id)}" name="dietaryTags" value="${esc(item.dietaryTags.join(", "))}"></div>
+      <div class="field"><label for="edit-allergens-${esc(item.id)}">${t("Allergens (comma separated)", language)}</label><input id="edit-allergens-${esc(item.id)}" name="allergens" value="${esc(item.allergens.join(", "))}"></div>
+      <div class="field full"><button class="btn secondary" type="submit">${t("Save menu item", language)}</button></div>
+    </form></details><button class="btn danger" type="button" data-action="delete-item" data-item="${esc(item.id)}">${t("Delete menu item", language)}</button>` : ""}</li>`;
 }
 function organizerMealCard(meal) {
   const items = mealItems(meal.id);
@@ -192,6 +215,13 @@ function organizerMealCard(meal) {
     <div class="meal-top"><div><p class="meal-type">${displayEnum(meal.type, language, true)}</p><h2>${esc(meal.name)}</h2><p class="muted">${esc(prettyDate(meal.scheduledAt))} · ${esc(meal.location || t("Location not set", language))}</p></div><span class="status-chip ${locked ? "warn" : ""}">${locked ? t("Snapshot locked", language) : meal.menuPublished ? t("Menu published", language) : t("Draft menu", language)}</span></div>
     ${overlappingMeals(session.meals, meal) ? `<p class="notice">${t("Another meal is scheduled at this same time. This overlap is allowed.", language)}</p>` : ""}
     ${locked ? `<p class="notice">${t("Locked at", language)} ${esc(prettyDate(snapshot.lockedAt))}${t("; observed", language)} ${esc(prettyDate(snapshot.observedAt))}${t(". Snapshot quantities never change.", language)}</p>` : ""}
+    ${!locked ? `<details><summary>${t("Edit meal", language)}</summary><form class="edit-meal-form grid" data-meal="${esc(meal.id)}">
+      <div class="field"><label for="edit-meal-name">${t("Meal name", language)}</label><input id="edit-meal-name" name="name" required value="${esc(meal.name)}"></div>
+      <div class="field"><label for="edit-meal-type">${t("Meal type", language)}</label><select id="edit-meal-type" name="type">${MEAL_TYPES.map((type) => `<option value="${type}" ${meal.type === type ? "selected" : ""}>${displayEnum(type, language, true)}</option>`).join("")}</select></div>
+      <div class="field"><label for="edit-meal-at">${t("Date and time", language)}</label><input id="edit-meal-at" name="scheduledAt" type="datetime-local" required value="${esc(localDateTime(meal.scheduledAt))}"></div>
+      <div class="field"><label for="edit-meal-location">${t("Meal location", language)}</label><input id="edit-meal-location" name="location" value="${esc(meal.location)}"></div>
+      <div class="field full"><button class="btn secondary" type="submit">${t("Save meal", language)}</button></div>
+    </form></details><button class="btn danger" type="button" data-action="delete-meal" data-meal="${esc(meal.id)}">${t("Delete meal", language)}</button>` : ""}
     <ul class="menu-list">${items.length ? items.map((item) => organizerMenuItem(item, locked)).join("") : `<li class="empty">${t("No menu items yet.", language)}</li>`}</ul>
     <div class="meal-actions">
       ${!locked ? `<button type="button" class="btn secondary" data-action="publish" data-meal="${esc(meal.id)}">${t("Publish menu", language)}</button>` : ""}
@@ -326,6 +356,10 @@ function guestView() {
 
 function render(preserveDrafts = true) {
   const drafts = preserveDrafts ? dirtyForms() : [];
+  const openEditors = preserveDrafts ? Array.from(root.querySelectorAll("details[open]")).flatMap((element) => {
+    const form = element.querySelector(".edit-item-form, .edit-meal-form");
+    return form ? [formKey(form)] : [];
+  }) : [];
   const deadline = new Date(session.event.rsvpDeadline);
   const deadlineText = deadline >= new Date()
     ? `${t("RSVP deadline:", language)} ${prettyDate(deadline, { dateStyle: "medium" })}`
@@ -338,6 +372,9 @@ function render(preserveDrafts = true) {
     <h1 id="page-title" class="page-title" tabindex="-1">${esc(pageTitle)}</h1>
     ${session.activeRole === "Organizer" ? organizerView() : guestView()}`;
   formBaselines = new Map(Array.from(root.querySelectorAll("form")).map((form) => [formKey(form), JSON.stringify(formValuesForDraft(form))]));
+  root.querySelectorAll(".edit-item-form, .edit-meal-form").forEach((form) => {
+    if (openEditors.includes(formKey(form))) form.closest("details").open = true;
+  });
   const lostDrafts = drafts.filter(({ key, values }) => {
     const form = Array.from(root.querySelectorAll("form")).find((entry) => formKey(entry) === key);
     return !form || !restoreDraft(form, values);
@@ -400,6 +437,7 @@ byId("language-select").addEventListener("change", (event) => {
 
 root.addEventListener("submit", (event) => {
   event.preventDefault();
+  if (checkDeadline()) return;
   const form = event.target;
   try {
     if (form.id === "event-form") {
@@ -439,6 +477,17 @@ root.addEventListener("submit", (event) => {
       const meal = mealById(form.dataset.meal);
       session.menuItems.push(createMenuItem(meal, formValues(form), `item-${Date.now()}`));
       announce("Menu item added. Publish the menu when it is ready.", "success");
+    } else if (form.classList.contains("edit-meal-form")) {
+      const meal = updateMeal(session, form.dataset.meal, formValues(form));
+      announce(overlappingMeals(session.meals, meal) ? "Meal updated. Another meal has the same time; overlaps are allowed." : "Meal updated.", "success");
+    } else if (form.classList.contains("edit-item-form")) {
+      const votes = session.votes.filter((vote) => vote.menuItemId === form.dataset.item);
+      const contributions = session.contributions.filter((entry) => entry.menuItemId === form.dataset.item);
+      if ((votes.length || contributions.length)
+        && !window.confirm(t("Existing votes and linked contributions will remain unchanged. Save these changes?", language))) return;
+      if (checkDeadline()) return;
+      updateMenuItem(session, form.dataset.item, formValues(form));
+      announce("Menu item updated.", "success");
     } else if (form.classList.contains("quantity-form")) {
       if (isLocked()) throw new Error("Catering is locked; quantity edits are unavailable.");
       const item = session.menuItems.find((entry) => entry.id === form.dataset.item);
@@ -466,8 +515,41 @@ root.addEventListener("click", async (event) => {
   if (!button) return;
   try {
     const action = button.dataset.action;
+    if (["delete-item", "delete-meal"].includes(action) && checkDeadline()) return;
     if (action === "navigate") {
       moveTo(button.dataset.page, button.dataset.meal || null);
+    } else if (action === "delete-item") {
+      if (!mayDiscard()) return;
+      const item = session.menuItems.find((entry) => entry.id === button.dataset.item);
+      const votes = session.votes.filter((vote) => vote.menuItemId === item.id);
+      const contributions = session.contributions.filter((entry) => entry.menuItemId === item.id);
+      const lines = [t("Delete menu item?", language), item.name,
+        `${t("Votes to remove:", language)} ${voteDetails(votes)}`,
+        `${t("Contributions to unlink:", language)} ${contributionDetails(contributions)}`];
+      if (!window.confirm(lines.join("\n"))) return;
+      if (checkDeadline()) return;
+      deleteMenuItem(session, item.id);
+      announce("Menu item deleted. Linked contributions remain unmatched.", "success");
+      render(false);
+    } else if (action === "delete-meal") {
+      if (!mayDiscard()) return;
+      const meal = mealById(button.dataset.meal);
+      const items = mealItems(meal.id);
+      const ids = new Set(items.map((item) => item.id));
+      const votes = session.votes.filter((vote) => ids.has(vote.menuItemId));
+      const contributions = session.contributions.filter((entry) => entry.mealId === meal.id);
+      const lines = [t("Delete meal and linked data?", language), meal.name,
+        `${t("Menu items to remove:", language)} ${items.map((item) => item.name).join(", ") || t("None", language)}`,
+        `${t("Votes to remove:", language)} ${voteDetails(votes)}`,
+        `${t("Contributions to remove:", language)} ${contributionDetails(contributions)}`,
+        t("Meal attendance responses will also be removed.", language)];
+      if (!window.confirm(lines.join("\n"))) return;
+      if (checkDeadline()) return;
+      deleteMeal(session, meal.id);
+      selectedMealId = null;
+      history.replaceState(navigationState(), "");
+      announce("Meal and linked data deleted.", "success");
+      render(false);
     } else if (action === "publish") {
       publishMenu(mealById(button.dataset.meal), session.menuItems);
       announce("Menu published for Guests.", "success");
@@ -556,9 +638,10 @@ window.addEventListener("beforeunload", (event) => {
 
 function checkDeadline() {
   const didLock = evaluateDeadline(session, new Date());
-  if (!didLock) return;
+  if (!didLock) return false;
   announce("RSVP deadline passed. Pending Guests became NO_RESPONSE and catering snapshots were created.", "success");
   render();
+  return true;
 }
 window.addEventListener("pageshow", checkDeadline);
 window.addEventListener("focus", checkDeadline);

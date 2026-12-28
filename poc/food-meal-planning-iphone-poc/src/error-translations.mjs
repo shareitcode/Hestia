@@ -1,4 +1,6 @@
 const frenchErrors = {
+  "Meal or menu item not found.": "Repas ou élément du menu introuvable.",
+  "Catering is locked; changes are unavailable.": "La restauration est verrouillée ; les modifications ne sont plus possibles.",
   "Choose a valid RSVP deadline date.": "Choisissez une date limite de réponse valide.",
   "Enter an event name.": "Saisissez un nom d'événement.",
   "Enter an event location.": "Saisissez un lieu pour l'événement.",

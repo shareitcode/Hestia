@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem,
+  AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, shoppingList, sortedMeals,
-  submitRsvp, validateEvent, validateMeal, voteSummary,
+  submitRsvp, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
 } from "../src/domain.mjs";
 import { createSeed } from "../src/seed.mjs";
 
@@ -19,6 +19,50 @@ const acceptedInput = (mealId, overrides = {}) => ({
   dietaryRestrictions: [], ...overrides,
 });
 const lock = (session, at = new Date(deadline(session).getTime() + 1)) => evaluateDeadline(session, at);
+
+test("meal and menu edits preserve linked data and validate event dates", () => {
+  const session = seed();
+  const breakfast = meal(session);
+  const original = { ...breakfast };
+  assert.throws(() => updateMeal(session, breakfast.id, { ...breakfast, scheduledAt: "2030-01-01T10:00" }), /Meal date must/);
+  assert.deepEqual(breakfast, original);
+  updateMeal(session, breakfast.id, { ...breakfast, name: "Brunch together", type: "BRUNCH" });
+  assert.equal(breakfast.name, "Brunch together");
+  assert.ok(session.guests[0].mealAttendance[breakfast.id]);
+  const item = session.menuItems.find((entry) => entry.id === "item-oats");
+  const votes = session.votes.filter((vote) => vote.menuItemId === item.id).length;
+  updateMenuItem(session, item.id, { ...item, name: "New oats", dietaryTags: "vegan, gluten-free", allergens: "oats" });
+  assert.equal(item.name, "New oats");
+  assert.deepEqual(item.dietaryTags, ["vegan", "gluten-free"]);
+  assert.equal(session.votes.filter((vote) => vote.menuItemId === item.id).length, votes);
+});
+
+test("deletion removes linked votes and preserves or removes contributions appropriately", () => {
+  const session = seed();
+  deleteMenuItem(session, "item-roast");
+  assert.ok(!session.votes.some((vote) => vote.menuItemId === "item-roast"));
+  assert.equal(session.contributions.find((entry) => entry.id === "contribution-ava").menuItemId, "");
+  deleteMeal(session, "meal-dinner");
+  assert.ok(!session.meals.some((entry) => entry.id === "meal-dinner"));
+  assert.ok(!session.menuItems.some((entry) => entry.mealId === "meal-dinner"));
+  assert.ok(!session.contributions.some((entry) => entry.mealId === "meal-dinner"));
+  assert.ok(session.guests.every((guest) => !("meal-dinner" in guest.mealAttendance)));
+});
+
+test("meal and item edits and deletes are blocked after lock", () => {
+  const session = seed();
+  const breakfast = meal(session);
+  const item = session.menuItems[0];
+  lock(session);
+  for (const action of [
+    () => updateMeal(session, breakfast.id, breakfast),
+    () => deleteMeal(session, breakfast.id),
+    () => updateMenuItem(session, item.id, item),
+    () => deleteMenuItem(session, item.id),
+  ]) assert.throws(action, /locked/);
+  assert.ok(session.meals.includes(breakfast));
+  assert.ok(session.menuItems.includes(item));
+});
 
 test("date-only RSVP deadline includes the whole local calendar day", () => {
   const end = rsvpDeadlineForDate("2026-03-08");

@@ -44,6 +44,7 @@ Use Safari's responsive viewport at **375 × 812 CSS px** (or an iPhone X) and v
 
 1. Open a clean seed; confirm a clear scope boundary and fictional demo records. The seed deadline is the end of the current local date.
 2. As Organizer, create/adjust the event and add meals/items; verify date errors, chronological schedule, empty-menu rejection, and publish behavior.
+   Before lock, open a meal to edit or delete it or its menu items. Existing votes and linked contributions remain unchanged after item edits; deleting an item removes its votes but keeps linked contributions unmatched. Deleting a meal removes its menu, votes, contributions and attendance responses after confirmation. Meal dates must remain within the event: to move the event entirely without deleting meals, temporarily expand the event dates to cover both ranges, move the meals, then narrow the dates.
 3. Switch to a seeded Guest, submit or review an RSVP, choose meal attendance, and submit an allowed vote/contribution. Switch back to Organizer and verify shared in-session state and contributor-name visibility.
    Navigate using the menu: Organizer has Event setup, Meals & menus, Attendance & dietary, and Shopping lists; Guest has RSVP, Dietary, Menus & voting, and Contributions. Open one meal/menu at a time. Change a field and verify navigation, role/Guest switching, and browser Back warn before discarding it; cancel keeps the edit.
 4. Check Confirmed and With Buffer side-by-side in attendance, quantity, dietary, lock, and shopping views; no horizontal overflow or scenario toggle.

@@ -101,6 +101,57 @@ export function createMenuItem(meal, input, id = `item-${Date.now()}`) {
   };
 }
 
+function requireEditable(session, meal) {
+  if (!meal) throw new Error("Meal or menu item not found.");
+  if (session.deadlineObserved || meal.snapshot || meal.menuLocked || session.snapshots.length) {
+    throw new Error("Catering is locked; changes are unavailable.");
+  }
+}
+
+export function updateMeal(session, mealId, input) {
+  const meal = session.meals.find((entry) => entry.id === mealId);
+  requireEditable(session, meal);
+  const updated = { ...meal, name: String(input.name ?? "").trim(), type: input.type,
+    scheduledAt: input.scheduledAt, location: String(input.location ?? "").trim() };
+  const result = validateMeal(updated, session.event);
+  if (!result.valid) throw new Error(result.errors.join(" "));
+  Object.assign(meal, updated);
+  return meal;
+}
+
+export function deleteMeal(session, mealId) {
+  const meal = session.meals.find((entry) => entry.id === mealId);
+  requireEditable(session, meal);
+  const itemIds = new Set(session.menuItems.filter((item) => item.mealId === mealId).map((item) => item.id));
+  session.meals = session.meals.filter((entry) => entry.id !== mealId);
+  session.menuItems = session.menuItems.filter((item) => item.mealId !== mealId);
+  session.votes = session.votes.filter((vote) => !itemIds.has(vote.menuItemId));
+  session.contributions = session.contributions.filter((entry) => entry.mealId !== mealId);
+  for (const guest of session.guests) {
+    if (guest.mealAttendance) delete guest.mealAttendance[mealId];
+  }
+}
+
+export function updateMenuItem(session, itemId, input) {
+  const item = session.menuItems.find((entry) => entry.id === itemId);
+  const meal = session.meals.find((entry) => entry.id === item?.mealId);
+  requireEditable(session, meal);
+  const updated = createMenuItem(meal, input, itemId);
+  Object.assign(item, updated);
+  return item;
+}
+
+export function deleteMenuItem(session, itemId) {
+  const item = session.menuItems.find((entry) => entry.id === itemId);
+  const meal = session.meals.find((entry) => entry.id === item?.mealId);
+  requireEditable(session, meal);
+  session.menuItems = session.menuItems.filter((entry) => entry.id !== itemId);
+  session.votes = session.votes.filter((vote) => vote.menuItemId !== itemId);
+  for (const contribution of session.contributions) {
+    if (contribution.menuItemId === itemId) contribution.menuItemId = "";
+  }
+}
+
 export function publishMenu(meal, items) {
   if (meal.snapshot || meal.menuLocked) throw new Error("Catering is locked; menu publication cannot change.");
   if (!items.some((item) => item.mealId === meal.id)) throw new Error("Add at least one menu item before publishing.");

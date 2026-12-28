@@ -16,6 +16,37 @@ try {
     element.value = value;
     element.dispatchEvent(new win.Event("change", { bubbles: true }));
   };
+  navigate("meals");
+  doc.querySelector(".meal-link").click();
+  doc.querySelector(".edit-meal-form [name=name]").value = "Updated breakfast";
+  doc.querySelector(".edit-meal-form").requestSubmit();
+  assert(doc.querySelector(".meal-card h2").textContent === "Updated breakfast", "Organizer should be able to edit a meal");
+  const itemForm = doc.querySelector('[data-item="item-oats"].edit-item-form');
+  itemForm.closest("details").open = true;
+  itemForm.elements.name.value = "Updated oats";
+  let warning = "";
+  win.confirm = (message) => { warning = message; return false; };
+  itemForm.requestSubmit();
+  assert(warning.includes("votes") && doc.querySelector(".menu-item strong").textContent === "Fruit & oat bowls", "Cancelling the vote warning must keep the original item");
+  change("#language-select", "fr");
+  assert(doc.querySelector('[data-item="item-oats"].edit-item-form').elements.name.value === "Updated oats" && doc.querySelector('[data-item="item-oats"].edit-item-form').closest("details").open, "Editor draft and visibility must survive translation");
+  win.confirm = () => true;
+  doc.querySelector('[data-item="item-oats"].edit-item-form').requestSubmit();
+  assert(doc.querySelector(".menu-item strong").textContent === "Updated oats", "Organizer should be able to edit a menu item");
+  change("#language-select", "en");
+  win.confirm = (message) => { warning = message; return false; };
+  doc.querySelector('[data-action="delete-item"][data-item="item-oats"]').click();
+  assert(warning.includes("Ava Martin") && doc.querySelector('[data-item="item-oats"].edit-item-form'), "Cancelling deletion should preserve the item and list linked votes");
+  win.confirm = () => true;
+  doc.querySelector('[data-action="delete-item"][data-item="item-oats"]').click();
+  assert(!doc.querySelector('[data-item="item-oats"].edit-item-form'), "Confirmed deletion should remove the item");
+  win.confirm = (message) => { warning = message; return false; };
+  doc.querySelector('[data-action="delete-meal"]').click();
+  assert(warning.includes("Coffee") && doc.querySelector(".meal-card"), "Cancelling deletion should preserve the meal and list its items");
+  win.confirm = () => true;
+  doc.querySelector('[data-action="delete-meal"]').click();
+  assert(doc.querySelectorAll(".meal-link").length === 2, "Confirmed meal deletion should return to the schedule");
+  doc.querySelector("#reset-demo").click();
   assert(page() === "Event setup", "Organizer should start at event setup");
   const endDate = doc.querySelector("#event-end").value;
   doc.querySelector("#event-name").value = "Draft across languages";
@@ -90,6 +121,9 @@ try {
   assert(doc.querySelector("#status").textContent.includes("snapshots were created"), "Automatic lock should not wait for confirmation");
   win.confirm = () => true;
   change("#role-select", "Organizer");
+  navigate("meals");
+  doc.querySelector(".meal-link").click();
+  assert(!doc.querySelector(".edit-meal-form, .edit-item-form, [data-action=delete-item], [data-action=delete-meal]"), "Edit and delete controls must disappear after lock");
   navigate("shopping");
   assert(doc.querySelectorAll(".meal-link").length === 3, "Locked shopping lists should be accessible");
   doc.querySelector(".meal-link").click();
@@ -109,6 +143,19 @@ try {
   doc.querySelector('[data-action="print"]').click();
   assert(copied.includes("Confirmed") && printed, "Shopping list copy and print should work");
   assert(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, "Pages should fit the viewport");
+  win.Date = RealDate;
+  doc.querySelector("#reset-demo").click();
+  navigate("meals");
+  doc.querySelector(".meal-link").click();
+  win.confirm = () => {
+    win.Date = class extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [RealDate.now() + 86400000])); }
+      static now() { return RealDate.now() + 86400000; }
+    };
+    return true;
+  };
+  doc.querySelector('[data-action="delete-meal"]').click();
+  assert(doc.querySelector(".meal-card h2").textContent === "Garden breakfast" && !doc.querySelector('[data-action="delete-meal"]'), "Deadline reached during confirmation must prevent deletion");
   result.textContent = "PASS";
   result.dataset.status = "passed";
 } catch (error) {
