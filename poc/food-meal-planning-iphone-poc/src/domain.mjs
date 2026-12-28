@@ -76,6 +76,23 @@ export function validateMeal(meal, event) {
   return { valid: errors.length === 0, errors };
 }
 
+export function updateEvent(session, candidate) {
+  if (session.deadlineObserved || session.snapshots.length) throw new Error("Event setup is read-only after the catering snapshot.");
+  const result = validateEvent(candidate);
+  if (!result.valid) throw new Error(result.errors.join(" "));
+  const dayOffset = (Date.parse(`${candidate.startDate}T00:00:00Z`) - Date.parse(`${session.event.startDate}T00:00:00Z`)) / 86400000;
+  const shiftedMeals = session.meals.map((meal) => {
+    const date = new Date(Date.parse(`${meal.scheduledAt.slice(0, 10)}T00:00:00Z`) + dayOffset * 86400000);
+    return { ...meal, scheduledAt: date.toISOString().slice(0, 10) + meal.scheduledAt.slice(10) };
+  });
+  for (const meal of shiftedMeals) {
+    const check = validateMeal(meal, candidate);
+    if (!check.valid) throw new Error(`Changing the event dates would exclude ${meal.name}. ${check.errors.join(" ")}`);
+  }
+  session.event = candidate;
+  session.meals.forEach((meal, index) => { meal.scheduledAt = shiftedMeals[index].scheduledAt; });
+}
+
 export function sortedMeals(meals) {
   return [...meals].sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
 }

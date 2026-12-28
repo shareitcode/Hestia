@@ -5,7 +5,7 @@ import {
   AGE_TIERS, MEAL_TYPES, VOTE_CHOICES, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, setMealAttendance, shoppingList,
-  sortedMeals, submitRsvp, updateDietaryRestrictions, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
+  sortedMeals, submitRsvp, updateDietaryRestrictions, updateEvent, updateMeal, updateMenuItem, validateMeal, voteSummary,
 } from "./domain.mjs";
 
 let session = createSeed();
@@ -156,6 +156,7 @@ function eventForm() {
       <div class="field"><label for="event-location">${t("Location", language)}</label><input id="event-location" name="location" required value="${esc(event.location)}" ${disabled}></div>
       <div class="field"><label for="event-start">${t("Start date", language)}</label><input id="event-start" name="startDate" type="date" required value="${esc(event.startDate)}" ${disabled}></div>
       <div class="field"><label for="event-end">${t("End date", language)}</label><input id="event-end" name="endDate" type="date" required value="${esc(event.endDate)}" ${disabled}></div>
+      <div class="field full"><p class="hint">${t("Changing the start date shifts every meal by the same number of days. Meals must still fit within the event dates.", language)}</p></div>
       <div class="field"><label for="rsvp-deadline">${t("RSVP deadline date", language)}</label><input id="rsvp-deadline" name="rsvpDeadline" type="date" required value="${esc(localDateTime(event.rsvpDeadline).slice(0, 10))}" ${disabled}></div>
       <div class="field"><label for="late-window">${t("Late RSVP window (days)", language)}</label><input id="late-window" name="lateRsvpWindowDays" type="number" min="1" max="30" step="1" required value="${esc(event.lateRsvpWindowDays)}" ${disabled}></div>
       <div class="field full"><p class="hint">${t("Responses are on time through the end of the selected date, in this device's local time. Existing submitted responses freeze afterward.", language)}</p></div>
@@ -444,13 +445,7 @@ root.addEventListener("submit", (event) => {
       if (isLocked()) throw new Error("Event setup is read-only after the catering snapshot.");
       const values = formValues(form);
       const candidate = { ...session.event, ...values, lateRsvpWindowDays: Number(values.lateRsvpWindowDays), rsvpDeadline: rsvpDeadlineForDate(values.rsvpDeadline).toISOString() };
-      const result = validateEvent(candidate);
-      if (!result.valid) throw new Error(result.errors.join(" "));
-      for (const scheduledMeal of session.meals) {
-        const mealCheck = validateMeal(scheduledMeal, candidate);
-        if (!mealCheck.valid) throw new Error(`Changing the event dates would exclude ${scheduledMeal.name}. ${mealCheck.errors.join(" ")}`);
-      }
-      session.event = candidate;
+      updateEvent(session, candidate);
       const locked = evaluateDeadline(session, new Date());
       announce(locked ? "Event details saved. The deadline passed; pending Guests became NO_RESPONSE and catering snapshots were created." : "Event details saved.", "success");
     } else if (form.id === "meal-form") {

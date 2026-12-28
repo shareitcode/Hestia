@@ -2,6 +2,7 @@ const translations = {
   fr: {
     "Hestia · Food & Meal Planning POC": "Hestia · Démo d’organisation des repas",
     "Language / Langue": "Langue",
+    "Changing the start date shifts every meal by the same number of days. Meals must still fit within the event dates.": "Modifier la date de début décale tous les repas du même nombre de jours. Les repas doivent rester dans les dates de l’événement.",
     "Edit meal": "Modifier le repas",
     "Save meal": "Enregistrer le repas",
     "Delete meal": "Supprimer le repas",

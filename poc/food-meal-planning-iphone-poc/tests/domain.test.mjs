@@ -6,7 +6,7 @@ import {
   AGE_TIERS, MEAL_TYPES, ageTier, cancelContribution, castVote, createMenuItem, deleteMeal, deleteMenuItem,
   dietarySummary, evaluateDeadline, lateRsvpClosesAt, mealAttendance, overlappingMeals,
   portionQuantities, publishMenu, rsvpDeadlineForDate, saveContribution, shoppingList, sortedMeals,
-  submitRsvp, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
+  submitRsvp, updateEvent, updateMeal, updateMenuItem, validateEvent, validateMeal, voteSummary,
 } from "../src/domain.mjs";
 import { createSeed } from "../src/seed.mjs";
 
@@ -19,6 +19,35 @@ const acceptedInput = (mealId, overrides = {}) => ({
   dietaryRestrictions: [], ...overrides,
 });
 const lock = (session, at = new Date(deadline(session).getTime() + 1)) => evaluateDeadline(session, at);
+
+test("event date changes shift meal dates by calendar days without changing times or linked data", () => {
+  const session = createSeed(new Date(2026, 2, 1, 10));
+  const dates = session.meals.map((entry) => entry.scheduledAt);
+  const votes = structuredClone(session.votes);
+  const contributions = structuredClone(session.contributions);
+  const attendance = structuredClone(session.guests.map((guest) => guest.mealAttendance));
+  const newStart = "2026-04-20";
+  const candidate = { ...session.event, startDate: newStart, endDate: "2026-04-22" };
+  updateEvent(session, candidate);
+  assert.deepEqual(session.meals.map((entry) => entry.scheduledAt.slice(0, 10)), ["2026-04-20", "2026-04-20", "2026-04-21"]);
+  assert.deepEqual(session.meals.map((entry) => entry.scheduledAt.slice(10)), dates.map((date) => date.slice(10)));
+  assert.deepEqual(session.votes, votes);
+  assert.deepEqual(session.contributions, contributions);
+  assert.deepEqual(session.guests.map((guest) => guest.mealAttendance), attendance);
+  updateEvent(session, { ...session.event, startDate: "2026-03-11", endDate: "2026-03-13" });
+  assert.deepEqual(session.meals.map((entry) => entry.scheduledAt), dates);
+});
+
+test("event date updates reject excluded meals atomically and cannot change after lock", () => {
+  const session = createSeed(new Date(2026, 2, 1, 10));
+  const before = structuredClone(session);
+  assert.throws(() => updateEvent(session, { ...session.event, startDate: "2026-04-20", endDate: "2026-04-20" }), /exclude Cousinade dinner/);
+  assert.deepEqual(session, before);
+  lock(session);
+  const locked = structuredClone(session);
+  assert.throws(() => updateEvent(session, { ...session.event, startDate: "2026-04-20", endDate: "2026-04-22" }), /read-only/);
+  assert.deepEqual(session, locked);
+});
 
 test("meal and menu edits preserve linked data and validate event dates", () => {
   const session = seed();

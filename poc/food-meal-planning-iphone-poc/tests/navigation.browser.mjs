@@ -48,6 +48,19 @@ try {
   assert(doc.querySelectorAll(".meal-link").length === 2, "Confirmed meal deletion should return to the schedule");
   doc.querySelector("#reset-demo").click();
   assert(page() === "Event setup", "Organizer should start at event setup");
+  const moveDate = (value, days) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const shiftedStart = moveDate(doc.querySelector("#event-start").value, 30);
+  doc.querySelector("#event-start").value = shiftedStart;
+  doc.querySelector("#event-end").value = moveDate(doc.querySelector("#event-end").value, 30);
+  doc.querySelector("#event-form").requestSubmit();
+  navigate("meals");
+  doc.querySelector(".meal-link").click();
+  assert(doc.querySelector("#edit-meal-at").value.slice(0, 10) === shiftedStart, "Saving event dates should move the meal date");
+  navigate("event");
   const endDate = doc.querySelector("#event-end").value;
   doc.querySelector("#event-name").value = "Draft across languages";
   doc.querySelector("#event-end").value = "2000-01-01";
